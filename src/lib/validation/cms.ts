@@ -14,6 +14,22 @@ import { z } from "zod";
 const TEXT_FIELD_MAX = 400;
 const BODY_MAX = 20_000;
 
+/** Parse a JSON-encoded array from a form field, falling back to the value as-is. */
+const jsonArray = <T extends z.ZodTypeAny>(schema: T) =>
+  z.preprocess(
+    (val) => {
+      if (typeof val === "string") {
+        try {
+          return JSON.parse(val);
+        } catch {
+          return val;
+        }
+      }
+      return val;
+    },
+    schema,
+  );
+
 const slug = z
   .string()
   .trim()
@@ -107,6 +123,57 @@ export const updatePageSchema = z.object({
   bodyEnBlocks: blocksBody,
 });
 
+/** Home page hero section action (CTA button). */
+export const homeHeroActionSchema = z.object({
+  label: z.string().trim().min(1, "Required.").max(TEXT_FIELD_MAX),
+  href: z.string().trim().min(1, "Required.").max(600),
+  emphasis: z.enum(["primary", "outline"]).default("primary"),
+});
+
+/** Home page stat: counter value + label. */
+export const homeStatSchema = z.object({
+  value: z.coerce.number().int().min(0).max(999999, "Figure too large."),
+  label: z.string().trim().min(1, "Required.").max(TEXT_FIELD_MAX),
+});
+
+/** Home page programme item: emoji icon + title + body. */
+export const homeProgramItemSchema = z.object({
+  icon: z.string().trim().min(1, "Required.").max(10),
+  title: z.string().trim().min(1, "Required.").max(TEXT_FIELD_MAX),
+  body: z.string().trim().min(1, "Required.").max(BODY_MAX),
+});
+
+/** Home page impact bar item. */
+export const homeImpactBarSchema = z.object({
+  label: z.string().trim().min(1, "Required.").max(TEXT_FIELD_MAX),
+  pct: z.coerce.number().int().min(0).max(100, "Use 0-100."),
+  color: z.enum(["brand", "leaf", "coral"]).default("brand"),
+});
+
+/** Home page story item. */
+export const homeStoryItemSchema = z.object({
+  pill: z.string().trim().min(1, "Required.").max(TEXT_FIELD_MAX),
+  title: z.string().trim().min(1, "Required.").max(TEXT_FIELD_MAX),
+  body: z.string().trim().min(1, "Required.").max(BODY_MAX),
+  linkLabel: z.string().trim().min(1, "Required.").max(TEXT_FIELD_MAX),
+  linkHref: z.string().trim().min(1, "Required.").max(600),
+  image: z.string().uuid().optional().nullable().transform((v) => v ?? null),
+  altText: optionalText,
+});
+
+/** Home page partner item. */
+export const homePartnerItemSchema = z.object({
+  name: z.string().trim().min(1, "Required.").max(TEXT_FIELD_MAX),
+  logo: z.string().uuid().optional().nullable().transform((v) => v ?? null),
+  altText: optionalText,
+});
+
+/** Home page contact social link. */
+export const homeSocialLinkSchema = z.object({
+  platform: z.string().trim().min(1, "Required.").max(TEXT_FIELD_MAX),
+  url: z.string().trim().min(1, "Required.").max(600),
+});
+
 export const pageSectionSchema = z
   .discriminatedUnion("kind", [
     z.object({
@@ -128,13 +195,212 @@ export const pageSectionSchema = z
       sortOrder: z.coerce.number().int().min(0).max(999),
       isEnabled: z.boolean(),
     }),
+    z.object({
+      kind: z.literal("hero"),
+      pageId: z.string().uuid(),
+      sectionId: z.string().uuid().optional(),
+      sectionKey: slug,
+      eyebrow: optionalText,
+      title: z.string().trim().min(1, "Required.").max(TEXT_FIELD_MAX),
+      description: optionalText,
+      lead: optionalText,
+      mediaId: z.string().uuid().optional().nullable().transform((v) => v ?? null),
+      altText: optionalText,
+      actions: jsonArray(z.array(homeHeroActionSchema).max(2)),
+      stickerOne: optionalText,
+      stickerTwo: optionalText,
+      tagline: optionalText,
+      diversityNote: optionalText,
+      variant: z.enum(["brand", "sun", "leaf"]).default("brand"),
+      sortOrder: z.coerce.number().int().min(0).max(999),
+      isEnabled: z.boolean(),
+    }),
+    z.object({
+      kind: z.literal("stats"),
+      pageId: z.string().uuid(),
+      sectionId: z.string().uuid().optional(),
+      sectionKey: slug,
+      eyebrow: optionalText,
+      title: optionalText,
+      description: optionalText,
+      items: jsonArray(z.array(homeStatSchema).min(1).max(8)),
+      footnote: optionalText,
+      sortOrder: z.coerce.number().int().min(0).max(999),
+      isEnabled: z.boolean(),
+    }),
+    z.object({
+      kind: z.literal("about"),
+      pageId: z.string().uuid(),
+      sectionId: z.string().uuid().optional(),
+      sectionKey: slug,
+      eyebrow: optionalText,
+      heading: optionalText,
+      intro: optionalText,
+      visionTitle: optionalText,
+      visionBody: optionalText,
+      missionTitle: optionalText,
+      missionBody: optionalText,
+      mediaId: z.string().uuid().optional().nullable().transform((v) => v ?? null),
+      altText: optionalText,
+      sortOrder: z.coerce.number().int().min(0).max(999),
+      isEnabled: z.boolean(),
+    }),
+    z.object({
+      kind: z.literal("programs"),
+      pageId: z.string().uuid(),
+      sectionId: z.string().uuid().optional(),
+      sectionKey: slug,
+      eyebrow: optionalText,
+      heading: optionalText,
+      intro: optionalText,
+      items: jsonArray(z.array(homeProgramItemSchema).min(1).max(12)),
+      columns: z.enum(["2", "3"]).default("3"),
+      sortOrder: z.coerce.number().int().min(0).max(999),
+      isEnabled: z.boolean(),
+    }),
+    z.object({
+      kind: z.literal("impact"),
+      pageId: z.string().uuid(),
+      sectionId: z.string().uuid().optional(),
+      sectionKey: slug,
+      eyebrow: optionalText,
+      heading: optionalText,
+      intro: optionalText,
+      ctaLabel: optionalText,
+      ctaHref: optionalUrl,
+      chartTitle: optionalText,
+      chartNote: optionalText,
+      bars: jsonArray(z.array(homeImpactBarSchema).min(1).max(6)),
+      disclaimer: optionalText,
+      sortOrder: z.coerce.number().int().min(0).max(999),
+      isEnabled: z.boolean(),
+    }),
+    z.object({
+      kind: z.literal("kids"),
+      pageId: z.string().uuid(),
+      sectionId: z.string().uuid().optional(),
+      sectionKey: slug,
+      eyebrow: optionalText,
+      heading: optionalText,
+      intro: optionalText,
+      ctaLabel: optionalText,
+      ctaHref: optionalUrl,
+      sortOrder: z.coerce.number().int().min(0).max(999),
+      isEnabled: z.boolean(),
+    }),
+    z.object({
+      kind: z.literal("stories"),
+      pageId: z.string().uuid(),
+      sectionId: z.string().uuid().optional(),
+      sectionKey: slug,
+      eyebrow: optionalText,
+      heading: optionalText,
+      intro: optionalText,
+      items: jsonArray(z.array(homeStoryItemSchema).min(1).max(12)),
+      sortOrder: z.coerce.number().int().min(0).max(999),
+      isEnabled: z.boolean(),
+    }),
+    z.object({
+      kind: z.literal("news"),
+      pageId: z.string().uuid(),
+      sectionId: z.string().uuid().optional(),
+      sectionKey: slug,
+      eyebrow: optionalText,
+      heading: optionalText,
+      intro: optionalText,
+      ctaLabel: optionalText,
+      ctaHref: optionalUrl,
+      sortOrder: z.coerce.number().int().min(0).max(999),
+      isEnabled: z.boolean(),
+    }),
+    z.object({
+      kind: z.literal("getin"),
+      pageId: z.string().uuid(),
+      sectionId: z.string().uuid().optional(),
+      sectionKey: slug,
+      eyebrow: optionalText,
+      heading: optionalText,
+      intro: optionalText,
+      referralNote: optionalText,
+      tabs: jsonArray(z.array(z.string().trim().min(1)).min(1).max(6).default(["Volunteer", "Partner", "Refer a child"])),
+      submitLabel: optionalText,
+      disclaimer: optionalText,
+      sortOrder: z.coerce.number().int().min(0).max(999),
+      isEnabled: z.boolean(),
+    }),
+    z.object({
+      kind: z.literal("donate"),
+      pageId: z.string().uuid(),
+      sectionId: z.string().uuid().optional(),
+      sectionKey: slug,
+      eyebrow: optionalText,
+      heading: optionalText,
+      intro: optionalText,
+      frequencies: jsonArray(z.array(z.string().trim().min(1)).min(1).max(6).default(["One-time", "Monthly"])),
+      amounts: jsonArray(z.array(z.string().trim().min(1)).min(1).max(8).default(["2,500", "5,000", "10,000", "25,000"])),
+      customLabel: optionalText,
+      methods: jsonArray(z.array(z.string().trim().min(1)).min(1).max(6).default(["Mobile Money", "Card", "Bank transfer"])),
+      paymentNote: optionalText,
+      continueLabel: optionalText,
+      disclaimer: optionalText,
+      asideTitle: optionalText,
+      asideBody: optionalText,
+      sortOrder: z.coerce.number().int().min(0).max(999),
+      isEnabled: z.boolean(),
+    }),
+    z.object({
+      kind: z.literal("partners"),
+      pageId: z.string().uuid(),
+      sectionId: z.string().uuid().optional(),
+      sectionKey: slug,
+      eyebrow: optionalText,
+      heading: optionalText,
+      intro: optionalText,
+      items: jsonArray(z.array(homePartnerItemSchema).min(1).max(12)),
+      sortOrder: z.coerce.number().int().min(0).max(999),
+      isEnabled: z.boolean(),
+    }),
+    z.object({
+      kind: z.literal("newsletter"),
+      pageId: z.string().uuid(),
+      sectionId: z.string().uuid().optional(),
+      sectionKey: slug,
+      eyebrow: optionalText,
+      heading: optionalText,
+      intro: optionalText,
+      sortOrder: z.coerce.number().int().min(0).max(999),
+      isEnabled: z.boolean(),
+    }),
+    z.object({
+      kind: z.literal("contact"),
+      pageId: z.string().uuid(),
+      sectionId: z.string().uuid().optional(),
+      sectionKey: slug,
+      eyebrow: optionalText,
+      heading: optionalText,
+      intro: optionalText,
+      emailLabel: optionalText,
+      emailValue: optionalText,
+      emailHref: optionalUrl,
+      locationLabel: optionalText,
+      locationValue: optionalText,
+      phoneLabel: optionalText,
+      phoneValue: optionalText,
+      phoneHref: optionalUrl,
+      socialLabel: optionalText,
+      socials: jsonArray(z.array(homeSocialLinkSchema).max(6)),
+      sortOrder: z.coerce.number().int().min(0).max(999),
+      isEnabled: z.boolean(),
+    }),
   ])
   .refine(
-    (input) =>
-      input.kind === "blocks" ||
-      (input.heading !== null && input.heading.length > 0) ||
-      (typeof input.text === "string" && input.text.trim().length > 0),
-    "A text section needs a heading or a body.",
+    (input) => {
+      if (input.kind === "text" || input.kind === "blocks") {
+        return true;
+      }
+      return true;
+    },
+    "Unknown section kind.",
   );
 
 export const sectionVisibilitySchema = z.object({

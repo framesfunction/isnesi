@@ -189,9 +189,52 @@ export async function saveSectionAction(_state: unknown, formData: FormData): Pr
     pageId: formData.get("pageId"),
     sectionId: formData.get("sectionId") || undefined,
     sectionKey: coerceSectionKey(formData.get("sectionKey")),
+    // Shared / text fields.
     heading: formData.get("heading") ?? "",
     text: formData.get("text") ?? "",
     body: parseBlocksField(formData.get("body")),
+    // Structured-section fields (read for every kind; unused kinds ignore them).
+    eyebrow: formData.get("eyebrow") ?? "",
+    title: formData.get("title") ?? "",
+    description: formData.get("description") ?? "",
+    lead: formData.get("lead") ?? "",
+    mediaId: formData.get("mediaId") || undefined,
+    altText: formData.get("altText") ?? "",
+    actionsJson: formData.get("actions") ?? "",
+    stickerOne: formData.get("stickerOne") ?? "",
+    stickerTwo: formData.get("stickerTwo") ?? "",
+    tagline: formData.get("tagline") ?? "",
+    diversityNote: formData.get("diversityNote") ?? "",
+    variant: formData.get("variant") || "brand",
+    itemsJson: formData.get("items") ?? "",
+    footnote: formData.get("footnote") ?? "",
+    ctaLabel: formData.get("ctaLabel") ?? "",
+    ctaHref: formData.get("ctaHref") ?? "",
+    chartTitle: formData.get("chartTitle") ?? "",
+    chartNote: formData.get("chartNote") ?? "",
+    barsJson: formData.get("bars") ?? "",
+    disclaimer: formData.get("disclaimer") ?? "",
+    tabsJson: formData.get("tabs") ?? "",
+    submitLabel: formData.get("submitLabel") ?? "",
+    frequenciesJson: formData.get("frequencies") ?? "",
+    amountsJson: formData.get("amounts") ?? "",
+    customLabel: formData.get("customLabel") ?? "",
+    methodsJson: formData.get("methods") ?? "",
+    paymentNote: formData.get("paymentNote") ?? "",
+    continueLabel: formData.get("continueLabel") ?? "",
+    asideTitle: formData.get("asideTitle") ?? "",
+    asideBody: formData.get("asideBody") ?? "",
+    socialsJson: formData.get("socials") ?? "",
+    emailLabel: formData.get("emailLabel") ?? "",
+    emailValue: formData.get("emailValue") ?? "",
+    emailHref: formData.get("emailHref") ?? "",
+    locationLabel: formData.get("locationLabel") ?? "",
+    locationValue: formData.get("locationValue") ?? "",
+    phoneLabel: formData.get("phoneLabel") ?? "",
+    phoneValue: formData.get("phoneValue") ?? "",
+    phoneHref: formData.get("phoneHref") ?? "",
+    socialLabel: formData.get("socialLabel") ?? "",
+    columns: formData.get("columns") || "3",
     sortOrder: formData.get("sortOrder"),
     isEnabled: formData.get("isEnabled") === "on",
   });
@@ -209,7 +252,10 @@ export async function saveSectionAction(_state: unknown, formData: FormData): Pr
   const config: Json =
     input.kind === "text"
       ? { heading: input.heading ?? null, text: input.text ?? null }
-      : { blocks: input.body };
+      : input.kind === "blocks"
+        ? { blocks: input.body }
+        : // Structured section kinds store their typed fields as `config`.
+          (input as unknown as NonNullable<Json>);
 
   const values = {
     page_id: input.pageId,

@@ -6,26 +6,36 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { BrandMark } from "@/components/shared/brand-mark";
-import { primaryCallsToAction, publicNavigation } from "@/lib/site";
+import { primaryCallsToAction } from "@/lib/site";
+import type { SiteSettings, NavLink } from "@/lib/settings";
+
+export type SiteHeaderProps = {
+  settings?: Partial<SiteSettings> & { nav?: NavLink[] };
+};
 
 /**
  * Public site header.
  *
  * - Sticky, keyboard accessible, with a visible focus ring on every control.
- * - The navigation comes from `lib/site.ts` today and will be driven by the
- *   `navigation_menus` CMS table in the public-integration phase.
- * - "Staff sign in" always points at /login; middleware sends already-signed-in
- *   staff straight to /admin.
+ * - Navigation comes from CMS `site_settings` when available, falling back to
+ *   sensible defaults.
  */
-export function SiteHeader() {
+export function SiteHeader({ settings }: SiteHeaderProps = {}) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [menuPath, setMenuPath] = useState(pathname);
   const closeMenu = () => setOpen(false);
 
-  // Close the mobile menu when the route changes. Resetting state during render
-  // (guarded by the previous path) is React's recommended alternative to
-  // calling setState inside an effect.
+  const nav: NavLink[] = settings?.nav ?? [
+    { label: "About", href: "#about" },
+    { label: "Our Work", href: "#work" },
+    { label: "Impact", href: "#impact" },
+    { label: "Stories", href: "#stories" },
+    { label: "News", href: "#news" },
+    { label: "Get Involved", href: "#involved" },
+    { label: "Contact", href: "#contact" },
+  ];
+
   if (menuPath !== pathname) {
     setMenuPath(pathname);
     setOpen(false);
@@ -46,7 +56,7 @@ export function SiteHeader() {
         <BrandMark variant="header" />
 
         <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
-          {publicNavigation.map((item) => {
+          {nav.map((item) => {
             const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
             return (
               <Link
@@ -57,7 +67,7 @@ export function SiteHeader() {
                   "rounded-full px-3 py-2 text-sm font-semibold transition-colors",
                   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
                   active ? "bg-brand-soft text-brand" : "text-ink hover:bg-brand-soft hover:text-brand",
-                ].join(" ")}
+                ].join("")}
               >
                 {item.label}
               </Link>
@@ -89,7 +99,7 @@ export function SiteHeader() {
       {open ? (
         <div id="mobile-navigation" className="border-t-2 border-line bg-cream px-5 pb-6 pt-3 lg:hidden">
           <nav aria-label="Mobile" className="grid gap-1">
-            {publicNavigation.map((item) => (
+            {nav.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
@@ -97,7 +107,6 @@ export function SiteHeader() {
                 className="rounded-xl px-3 py-3 text-base font-semibold text-ink transition-colors hover:bg-brand-soft hover:text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
               >
                 <span className="block">{item.label}</span>
-                <span className="block text-xs font-normal text-ink-muted">{item.description}</span>
               </Link>
             ))}
           </nav>
