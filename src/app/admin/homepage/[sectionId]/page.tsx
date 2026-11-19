@@ -1,0 +1,59 @@
+import { notFound } from "next/navigation";
+import Link from "next/link";
+
+import { requireAdmin } from "@/lib/auth/guards";
+import { getAdminPage } from "@/features/pages/admin-queries";
+import { SectionEditForm } from "@/components/admin/homepage-section-form";
+
+/** Admin section editor page. Fetches the section server-side, then renders
+ *  the editable form as a client component that calls the save action. */
+export default async function SectionEditPage({
+  params,
+}: {
+  params: { sectionId: string };
+}) {
+  const user = await requireAdmin("/admin/homepage");
+  if (!user) return null;
+
+  const sectionId = params.sectionId;
+
+  const page = await getAdminPage("home");
+  if (!page) return notFound();
+
+  const section = page.sections.find((s) => s.id === sectionId);
+  if (!section) return notFound();
+
+  return (
+    <div className="mx-auto max-w-3xl px-6 py-8">
+      <LinkBack />
+      <h1 className="mb-6 text-2xl font-extrabold text-brand">
+        Edit section: {section.sectionType}
+      </h1>
+      <SectionEditForm
+        pageId={page.id}
+        section={
+          section as unknown as {
+            id: string;
+            sectionKey: string;
+            sectionType: string;
+            sortOrder: number;
+            isEnabled: boolean;
+            config: Record<string, unknown>;
+          }
+        }
+        initialConfig={section.config as Record<string, unknown>}
+      />
+    </div>
+  );
+}
+
+function LinkBack() {
+  return (
+    <Link
+      href="/admin/homepage"
+      className="mb-4 inline-flex items-center gap-2 text-sm font-bold text-ink hover:text-brand"
+    >
+      ← Back to homepage
+    </Link>
+  );
+}
