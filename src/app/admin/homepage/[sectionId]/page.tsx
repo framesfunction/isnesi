@@ -10,12 +10,12 @@ import { SectionEditForm } from "@/components/admin/homepage-section-form";
 export default async function SectionEditPage({
   params,
 }: {
-  params: { sectionId: string };
+  params: Promise<{ sectionId: string }>;
 }) {
   const user = await requireAdmin("/admin/homepage");
   if (!user) return null;
 
-  const sectionId = params.sectionId;
+  const { sectionId } = await params;
 
   const page = await getAdminPage("home");
   if (!page) return notFound();

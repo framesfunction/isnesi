@@ -19,6 +19,13 @@ export type StoriesConfig = {
   items: StoryItem[];
 };
 
+/** Local seed media used when a story has no uploaded image yet. */
+const STORY_FALLBACKS = [
+  "/seed-media/community-learning.jpg",
+  "/seed-media/teacher-workshop.jpg",
+  "/seed-media/assistive-learning.jpg",
+];
+
 /** Stories section (id="stories" in the reference). */
 export function Stories({ config }: { config: StoriesConfig }) {
   const items = config.items ?? [];
@@ -32,7 +39,9 @@ export function Stories({ config }: { config: StoriesConfig }) {
         </div>
         <div className="story-grid">
           {items.map((item, index) => {
-            const src = item.mediaUrl ?? `https://images.unsplash.com/photo-1${String(index + 1).padStart(5, "0")}000?auto=format&fit=crop&w=700&q=75`;
+            const src =
+              item.mediaUrl ??
+              STORY_FALLBACKS[index % STORY_FALLBACKS.length];
             return (
               <article key={index} className="story">
                 <Image src={src} alt={item.altText ?? ""} width={700} height={205} loading="lazy" decoding="async" />

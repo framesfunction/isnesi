@@ -1,4 +1,4 @@
-import { MapPin, Phone, Mail, Globe, Clock, Play } from "lucide-react";
+import { Phone, Mail, Globe, Clock, Play } from "lucide-react";
 import Image from "next/image";
 import type { Metadata } from "next";
 import Link from "next/link";

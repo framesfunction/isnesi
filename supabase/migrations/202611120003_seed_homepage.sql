@@ -27,7 +27,7 @@ on conflict (slug) do update set
 -- ---------------------------------------------------------------------------
 insert into public.page_translations(page_id, locale, title, excerpt, seo_title, seo_description, body)
 values (
-  '11111111-1111-1111-1111-111111111111',
+  (select id from public.pages where slug = 'home'),
   'en',
   'ISNESI — We Leave No Child Behind',
   'ISNESI helps every child learn, belong and thrive through inclusive education and community-led support.',
@@ -47,9 +47,27 @@ on conflict (page_id, locale) do update set
 -- ---------------------------------------------------------------------------
 do $$
 declare
-  home_id uuid := '11111111-1111-1111-1111-111111111111';
-  sec_id uuid;
+  home_id uuid;
 begin
+  -- Resolve the live home page id. The insert above uses `on conflict (slug)`,
+  -- so an existing page keeps its own id and a hardcoded uuid would break the
+  -- page_sections foreign key.
+  select id into home_id from public.pages where slug = 'home';
+
+  if home_id is null then
+    raise exception 'seed_homepage: home page was not created';
+  end if;
+
+  -- Remove prototype-only sections (for example the old `home-hero` block) so
+  -- they cannot render alongside the reference sections. Explicitly seeded keys
+  -- are preserved by the upserts below.
+  delete from public.page_sections
+  where page_id = home_id
+    and section_key not in (
+      'hero', 'stats', 'about', 'programs', 'impact-use', 'kids', 'stories',
+      'news', 'getin', 'donate', 'partners', 'newsletter', 'contact'
+    );
+
   -- Hero (id=home)
   insert into public.page_sections(page_id, section_key, section_type, sort_order, is_enabled, config)
   values (
@@ -304,7 +322,10 @@ begin
     home_id, 'newsletter', 'newsletter', 12, true,
     jsonb_build_object(
       'heading', 'Good news in your inbox!',
-      'intro', 'Get occasional ISNESI updates, stories and opportunities.'
+      'intro', 'Get occasional ISNESI updates, stories and opportunities.',
+      'inputPlaceholder', 'Your email address',
+      'buttonLabel', 'Sign me up',
+      'consentLabel', 'I agree to receive ISNESI news and updates by email.'
     )
   )
   on conflict (page_id, section_key) do update set

@@ -5,6 +5,18 @@ types/
 .next/
 out/
 
+# Local tooling and generated files
+.kilo/
+.tmp/
+.tools/
+node_modules/
+supabase/.temp/
+tsconfig.tsbuildinfo
+
+# Playwright artifacts
+test-results/
+playwright-report/
+
 # Environment
 .env.local
 .env.*.local

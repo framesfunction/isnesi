@@ -17,7 +17,17 @@ import { initialNewsletterState, type NewsletterFormState } from "@/features/new
  * server records a consent row before anything can be marketed to, so the form
  * never collects an address without one.
  */
-export function NewsletterForm() {
+export type NewsletterFormProps = {
+  inputPlaceholder?: string | null;
+  buttonLabel?: string | null;
+  consentLabel?: string | null;
+};
+
+export function NewsletterForm({
+  inputPlaceholder,
+  buttonLabel,
+  consentLabel,
+}: NewsletterFormProps = {}) {
   const [state, formAction, pending] = useActionState<NewsletterFormState, FormData>(
     subscribeNewsletterAction,
     initialNewsletterState,
@@ -36,6 +46,7 @@ export function NewsletterForm() {
           name="email"
           type="email"
           autoComplete="email"
+          placeholder={inputPlaceholder ?? "Your email address"}
           required
           disabled={pending}
           aria-invalid={hasError}
@@ -61,7 +72,9 @@ export function NewsletterForm() {
           htmlFor={`${id}-consent`}
           className="items-start leading-snug"
         >
-          <span>I agree to receive ISNESI news and updates by email.</span>
+          <span>
+            {consentLabel ?? "I agree to receive ISNESI news and updates by email."}
+          </span>
         </Label>
       </div>
       {fieldErrors.consent ? (
@@ -97,7 +110,7 @@ export function NewsletterForm() {
       <div>
         <Button type="submit" size="lg" disabled={pending}>
           {pending ? <Loader2 aria-hidden="true" className="size-4 animate-spin" /> : null}
-          {pending ? "Subscribing…" : "Subscribe"}
+          {pending ? "Subscribing…" : (buttonLabel ?? "Subscribe")}
         </Button>
       </div>
     </form>

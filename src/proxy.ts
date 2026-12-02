@@ -46,6 +46,10 @@ function makeNonce(): string {
 
 /** Build a strict Content-Security-Policy header using a per-request nonce. */
 function buildCsp(nonce: string, supabaseUrl: string | null): string {
+  // React's development build needs eval() to reconstruct callstacks; without
+  // it every dev render logs a CSP violation. Production stays strict.
+  const scriptEval =
+    process.env.NODE_ENV === "production" ? "" : " 'unsafe-eval'";
   const connectSrc = ["'self'"];
   if (supabaseUrl) {
     try {
@@ -57,7 +61,7 @@ function buildCsp(nonce: string, supabaseUrl: string | null): string {
   }
   return [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}'`,
+    `script-src 'self' 'nonce-${nonce}'${scriptEval}`,
     `style-src 'self' 'nonce-${nonce}'`,
     "img-src 'self' data: blob:",
     "font-src 'self'",

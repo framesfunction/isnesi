@@ -30,37 +30,61 @@ export function HomeSections({ sections }: { sections: HomeSection[] }) {
   return (
     <>
       {renderable.map((section) => {
-        const config = section.config as Record<string, unknown>;
+        const config = section.config as never;
+        let body = null;
         switch (section.type) {
           case "hero":
-            return <Hero key={section.id} config={config as never} />;
+            body = <Hero config={config} />;
+            break;
           case "stats":
-            return <Stats key={section.id} config={config as never} />;
+            body = <Stats config={config} />;
+            break;
           case "about":
-            return <About key={section.id} config={config as never} />;
+            body = <About config={config} />;
+            break;
           case "programs":
-            return <Programs key={section.id} config={config as never} />;
+            body = <Programs config={config} />;
+            break;
           case "impact":
-            return <Impact key={section.id} config={config as never} />;
+            body = <Impact config={config} />;
+            break;
           case "kids":
-            return <Kids key={section.id} config={config as never} />;
+            body = <Kids config={config} />;
+            break;
           case "stories":
-            return <Stories key={section.id} config={config as never} />;
+            body = <Stories config={config} />;
+            break;
           case "news":
-            return <News key={section.id} config={config as never} />;
+            body = <News config={config} />;
+            break;
           case "getin":
-            return <GetInvolved key={section.id} config={config as never} />;
+            body = <GetInvolved config={config} />;
+            break;
           case "donate":
-            return <Donate key={section.id} config={config as never} />;
+            body = <Donate config={config} />;
+            break;
           case "partners":
-            return <Partners key={section.id} config={config as never} />;
+            body = <Partners config={config} />;
+            break;
           case "newsletter":
-            return <Newsletter key={section.id} config={config as never} />;
+            body = <Newsletter config={config} />;
+            break;
           case "contact":
-            return <Contact key={section.id} config={config as never} />;
+            body = <Contact config={config} />;
+            break;
           default:
-            return null;
+            body = null;
         }
+
+        if (!body) return null;
+
+        // The wrapper carries CMS identity for E2E assertions; it has no visual
+        // effect because each section supplies its own full-width styling.
+        return (
+          <div key={section.id} data-section-key={section.key} data-section-type={section.type}>
+            {body}
+          </div>
+        );
       })}
     </>
   );

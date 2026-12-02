@@ -47,7 +47,7 @@ export function CenterMediaAdder({
     formData.append("isCover", isCover ? "on" : "off");
 
     // Call the server action directly
-    await addCenterMediaAction(undefined as any, formData);
+    await addCenterMediaAction(undefined, formData);
 
     setSelectedAssetId(null);
     setCaption("");

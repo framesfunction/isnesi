@@ -11,6 +11,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "test:rls": "node scripts/rls-live.mjs",
     "supabase": "node scripts/supabase.mjs",
     "db:start": "node scripts/supabase.mjs start",
     "db:reset": "node scripts/supabase.mjs db reset",
@@ -35,6 +37,8 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.65.1",
     "@tailwindcss/turbopack": "^4",
     "@types/node": "^24.19.2",
     "@types/react": "^19",

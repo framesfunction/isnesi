@@ -1,59 +1,100 @@
 # Testing
 
-Verified 2026-11-09 against commit `63a801a`: 251 tests in 24 files, all
-passing, all runnable with `npm test` — no database, Docker, or network
-needed.
+Last verified: **2026-12-02**, working tree based on `897b7d2`.
 
-## How to run
+| Layer | Command | Result |
+|---|---|---|
+| Unit / integration (Vitest) | `npm test` | **266 tests in 27 files, all passing** |
+| Types | `npm run typecheck` | **0 errors** |
+| Lint | `npm run lint` | **0 errors, 0 warnings** |
+| Production build | `npm run build` (re-run if the advisory stops it) | **exit 0** |
+| End-to-end (Playwright, live CMS) | `npm run test:e2e` | **14 passed** |
+| Live RLS probe (hosted Supabase) | `npm run test:rls` | **14 passed, 1 informational** |
 
-| Task | Command |
-|---|---|
-| Full unit suite | `npm test` |
-| Watch mode | `npm run test:watch` |
-| A single file | `npx vitest run src/features/finance/refund-status.ts` (Vitest accepts path filters) |
-| Live RLS guarantees | NOT automated — run `supabase/tests/rls_smoke_tests.sql` manually against a real Supabase instance (SQL editor or `supabase db query`) |
+> **Build note.** Next.js 16.4.4 may stop a `next build` after compiling to show
+> a security-upgrade advisory (`SecurityFatalError`). Re-running the same
+> command continues and exits 0. This is a deliberate framework nudge, not a
+> test being skipped. See `docs/FINAL_REPORT.md`.
+
+## Unit tests
 
 Discovery comes from `vitest.config.ts`: `src/**/*.test.{ts,tsx}` and
 `supabase/functions/**/*.test.ts`, node environment, mocks restored between
 tests, `@` aliased to `./src`.
 
-## What the suites cover
-
 | Area | Files | What is asserted |
 |---|---|---|
-| Permission matrix (server) | `src/lib/permissions/can.test.ts` (9) | `can()` least-privilege rules, inactive/missing subjects |
-| Safeguarding access matrix | `src/lib/permissions/safeguarding.test.ts` (16) | role/lead/assignment rules |
-| Zod schemas | `src/lib/validation/validation.test.ts` (32), `users.test.ts` (16), `kids.test.ts` (19), `finance.test.ts` (21), `donation-refund-rls.test.ts` (5) | enquiry/newsletter/programme/impact/category/tag/taxonomy/user/kid/donation schemas; the refund RLS migration's SQL text is statically asserted (ISN-004) |
-| Rate limiting | `src/lib/security/rate-limit.test.ts` (6) | windowed buckets, key derivation |
-| Timing-safe compare | `src/lib/security/timing-safe.test.ts` (6) | constant-time secret comparison (ISN-007) |
-| Newsletter send logic | `src/lib/supabase/newsletter-send.test.ts` (10) | batching, fail-closed provider gate (ISN-008/010) |
-| Formatting | `src/lib/format.test.ts` (10) | currency/date rendering |
-| Auth actions | `src/features/auth/actions.test.ts` (3) | sign-in rate limiting (ISN-006) |
-| Editorial/enquiry/impact/media/navigation helpers | `editorial/helpers.test.ts` (15), `enquiries/helpers.test.ts` (6), `impact/helpers.test.ts` (16), `media/helpers.test.ts` (10), `navigation/helpers.test.ts` (7) | story types/reading time/JSON-LD builders, enquiry helpers, impact figures, media path/URL helpers, nav link-resolution rule |
-| Finance | `src/features/finance/refund-status.ts` tested via `actions.test.ts` (7) and `admin-queries.test.ts` (5) | partial vs full refund status computation (ISN-009); admin metric queries |
-| Newsletter rendering | `src/features/newsletter/email.test.ts` (5), `whatsapp.test.ts` (7) | email/WhatsApp adapter text rendering |
-| Public component | `src/components/public/story-card.test.tsx` (5) | mark-up/accessibility of the story card |
-| Edge Function caller | `supabase/functions/_shared/caller.test.ts` (10) | `is_active`/`expires_at` authorization (ISN-002); DB-backed rate limiter + fallback (ISN-003) |
-| Edge Function donation-pay-intent | `supabase/functions/donation-pay-intent.test.ts` (5) | 401 on bad token; 422 amount mismatch; refusal to overwrite `provider_transaction_id` (ISN-005) |
+| Permission matrix (server) | `src/lib/permissions/can.test.ts` | `can()` least-privilege rules, inactive/missing subjects |
+| Safeguarding access matrix | `src/lib/permissions/safeguarding.test.ts` | role/lead/assignment rules |
+| Zod schemas | `src/lib/validation/validation.test.ts`, `users.test.ts`, `kids.test.ts`, `finance.test.ts`, `donation-refund-rls.test.ts`, `cms.test.ts` | enquiry/newsletter/programme/impact/category/tag/taxonomy/user/kid/donation/CMS section schemas |
+| Rate limiting | `src/lib/security/rate-limit.test.ts`, `distributed-rate-limit.test.ts` | windowed buckets, key derivation, DB-backed RPC path |
+| Timing-safe compare | `src/lib/security/timing-safe.test.ts` | constant-time secret comparison |
+| Newsletter send logic | `src/lib/supabase/newsletter-send.test.ts` | batching, fail-closed provider gate |
+| Formatting | `src/lib/format.test.ts` | currency/date rendering |
+| Auth actions | `src/features/auth/actions.test.ts` | sign-in rate limiting |
+| Editorial/enquiry/impact/media/navigation helpers | `editorial/helpers.test.ts`, `enquiries/helpers.test.ts`, `impact/helpers.test.ts`, `media/helpers.test.ts`, `navigation/helpers.test.ts` | story types/reading time/JSON-LD builders, enquiry helpers, impact figures, media path/URL helpers, nav link resolution |
+| Finance | `src/features/finance/refund-status.ts` via `actions.test.ts` and `admin-queries.test.ts` | partial vs full refund status computation; admin metric queries |
+| Newsletter rendering | `src/features/newsletter/email.test.ts`, `whatsapp.test.ts` | email/WhatsApp adapter text rendering |
+| Public component | `src/components/public/story-card.test.tsx` | mark-up/accessibility of the story card |
+| Edge Function caller | `supabase/functions/_shared/caller.test.ts` | `is_active`/`expires_at` authorization; DB-backed rate limiter + fallback |
+| Edge Function donation-pay-intent | `supabase/functions/donation-pay-intent.test.ts` | 401 on bad token; 422 amount mismatch; refusal to overwrite `provider_transaction_id` |
 
-## What is mocked
+### What is mocked
 
 Every network boundary: Supabase REST/auth endpoints, provider HTTPS calls
-(MTN MoMo), `Deno.env`, and Next.js React caches where relevant. That means
-the suites prove logic and wiring, not connectivity — by design, so the suite
-runs anywhere.
+(MTN MoMo), `Deno.env`, and Next.js React caches where relevant. The unit suite
+proves logic and wiring, not connectivity — by design, so it runs anywhere.
 
-## What is not tested (the honest list)
+## End-to-end tests (Playwright)
 
-- Anything against a real Supabase instance. RLS policies have no automated
-  equivalent — `supabase/tests/rls_smoke_tests.sql` is the manual proof and
-  has no CI hook.
-- End-to-end flows: donation→MoMo approve→webhook→receipt; newsletter
-  subscribe→confirm→send→deliver; safeguarding case lifecycle.
-- Browser behavior: no Playwright/Cypress/E2E layer exists.
-- The Edge Functions as module graphs: beyond the tested entry points,
-  `supabase/functions/**` is only parsed by ESLint, never type-checked — which
-  is how two latent import breaks survived all green checks until the ISN-003
-  work surfaced them (STATUS.md Known Gap 4).
-- Visual/accessible rendering of the public admin surface beyond the
-  StoryCard component test.
+`npm run test:e2e` runs `playwright test` against a production build
+(`npm run start -- -p 3100`) and the **real hosted Supabase project**. Supabase
+is not mocked.
+
+| Spec | Assertions |
+|---|---|
+| `e2e/homepage.spec.ts` | one `<header>`, `<footer>`, `<main id="main-content">` and one `<h1>`; title/description match the live `page_translations` row; every enabled, renderable CMS section appears exactly once via `[data-section-key]`; hero heading contains the live CMS title; skip link focuses `#main-content` |
+| `e2e/accessibility.spec.ts` | axe WCAG 2.0/2.1 A+AA: no serious or critical violations; no horizontal overflow at 320, 375, 768 and 1280 px; screenshots captured at 375/768/1280 |
+| `e2e/admin-auth.spec.ts` | anonymous visits to `/admin`, `/admin/homepage`, `/admin/pages`, `/admin/settings` redirect to `/login?next=…`; the sign-in page renders the form |
+
+`e2e/live-cms.ts` reads `.env.local` and queries the public Supabase REST API
+directly, so the expected section list comes from the same CMS the page reads.
+
+## Live RLS probe
+
+`npm run test:rls` runs `scripts/rls-live.mjs` against the hosted project. It
+creates one temporary, clearly-labelled auth user, probes anonymous and
+authenticated access through PostgREST, then deletes that user. It never
+mutates existing content.
+
+Verified results:
+
+- anonymous reads the published home page but not draft pages;
+- anonymous cannot insert `page_sections` or read `profiles`;
+- a non-staff authenticated user reads only their own profile, cannot read
+  drafts, cannot insert `page_sections`, cannot read `audit_events`, and cannot
+  grant themselves a role;
+- the service-role key works for the Auth admin API.
+
+Informational: the service-role key currently gets HTTP 401 from PostgREST
+because `202611120002_service_role_grants.sql` has not been applied to the
+hosted project. This is fail-closed and does not affect the app, which uses the
+anon/user clients.
+
+## What is not covered (honest list)
+
+- **Admin CRUD persistence is not e2e-tested.** No admin credentials are
+  available in this environment; the temporary RLS user has no staff role.
+  Admin writes are covered by unit-level validation plus RLS probes, not by a
+  browser save-and-reload.
+- **Applying the three new migrations** (`202611120001_page_revisions.sql`,
+  `202611120002_service_role_grants.sql`, `202611120003_seed_homepage.sql`) is
+  blocked: the configured `SUPABASE_DB_PASSWORD` is rejected by the pooler
+  (`28P01`), Docker is unavailable, and no Supabase Management API token is
+  present. The live homepage therefore still has legacy prototype sections.
+- **Media uploads** need the `public-media` storage bucket, which the hosted
+  project does not currently have.
+- **Lighthouse** was not run (no Lighthouse tool installed); axe plus
+  viewport/overflow checks stand in for automated accessibility evidence.
+- Visual comparison is screenshot capture at 375/768/1280, not pixel-diffing
+  against `docs/reference/3.html`.

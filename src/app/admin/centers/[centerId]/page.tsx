@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -46,9 +47,11 @@ function MediaRow({
           </span>
         ) : null}
         {isImage && media.publicUrl ? (
-          <img
+          <Image
             src={media.publicUrl}
             alt={media.fileName ?? "Center media"}
+            width={96}
+            height={64}
             className="mt-2 h-16 w-24 rounded-lg object-cover border border-line"
             loading="lazy"
           />

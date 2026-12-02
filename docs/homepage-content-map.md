@@ -170,6 +170,7 @@ editable); `type` = zod content type.
 | intro | text | "Get occasional ISNESI updates, stories and opportunities." | yes |
 | input placeholder | text | "Your email address" | yes |
 | button label | text | "Sign me up" | yes |
+| consent label | text | "I agree to receive ISNESI news and updates by email." | yes |
 
 ## Section 13 — Contact (`id="contact"`)
 

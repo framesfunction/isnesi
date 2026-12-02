@@ -95,7 +95,7 @@ export async function listPublicCenters(): Promise<PublicCenter[]> {
       centersWithMedia.map((entry) => [entry.centerId, entry.media]),
     );
 
-    return centers.map((center, index) => {
+    return centers.map((center) => {
       const forCenter = translationRows.filter((row) => row.center_id === center.id);
       const translation =
         forCenter.find((row) => row.locale === "en") ?? forCenter[0];

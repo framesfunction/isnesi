@@ -383,7 +383,8 @@ header {
   letter-spacing: 0.11em;
   text-transform: uppercase;
   font-weight: 900;
-  color: var(--leaf);
+  /* leaf-strong keeps WCAG AA contrast on the cream background. */
+  color: var(--leaf-strong);
 }
 
 .lead {
@@ -422,12 +423,12 @@ header {
   box-shadow: 0 6px 0 #c38b00;
 }
 .btn.coral {
-  background: var(--coral);
-  border-color: #d85f52;
-  box-shadow: 0 4px 0 #b8473d;
+  background: var(--coral-strong);
+  border-color: #8f2119;
+  box-shadow: 0 4px 0 #8f2119;
 }
 .btn.coral:hover {
-  box-shadow: 0 6px 0 #b8473d;
+  box-shadow: 0 6px 0 #8f2119;
 }
 .btn.outline {
   background: #fff;
@@ -539,10 +540,11 @@ header {
 .sticker.two {
   right: 0;
   bottom: 0;
-  background: var(--coral);
+  /* A deeper coral keeps the reference colour while passing WCAG AA. */
+  background: var(--coral-strong);
   color: #fff;
   transform: rotate(5deg);
-  box-shadow: 0 5px 0 #c9574b;
+  box-shadow: 0 5px 0 #8f2119;
 }
 .confetti {
   position: absolute;
@@ -780,7 +782,7 @@ section {
   position: absolute;
   right: 0;
   bottom: 12px;
-  background: var(--coral);
+  background: var(--coral-strong);
   color: #fff;
   border-radius: 15px;
   padding: 10px 15px;
@@ -938,7 +940,8 @@ section {
 }
 
 .newsletter {
-  background: var(--leaf);
+  /* leaf-strong keeps white body copy above WCAG AA on the green band. */
+  background: var(--leaf-strong);
   color: white;
   padding: 42px 0;
 }
@@ -953,25 +956,26 @@ section {
   margin: 0;
   color: #fff;
 }
-.newsletter p {
+.newsletter-grid > div > p {
   color: #f0fff2;
   margin: 5px 0 0;
 }
 .newsletter form {
   display: flex;
-  gap: 8px;
+  flex-direction: column;
+  gap: 12px;
   max-width: 460px;
   width: 100%;
 }
-.newsletter input {
+.newsletter input[type="email"] {
   min-width: 0;
-  flex: 1;
   min-height: 48px;
+  width: 100%;
   border: 2px solid white;
   border-radius: 999px;
   padding: 10px 15px;
 }
-.newsletter button {
+.newsletter button[type="submit"] {
   min-height: 48px;
   border: 2px solid var(--sun);
   background: var(--sun);

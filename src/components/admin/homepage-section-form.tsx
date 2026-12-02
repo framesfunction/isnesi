@@ -1018,6 +1018,39 @@ function NewsletterFields({ config }: FieldProps) {
           className="rounded-xl border border-line bg-white px-3 py-2 text-sm text-ink w-full"
         />
       </div>
+      <div>
+        <label className="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1">
+          Input placeholder
+        </label>
+        <input
+          type="text"
+          name="inputPlaceholder"
+          defaultValue={cfg("inputPlaceholder", config)}
+          className="rounded-xl border border-line bg-white px-3 py-2 text-sm text-ink w-full"
+        />
+      </div>
+      <div>
+        <label className="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1">
+          Button label
+        </label>
+        <input
+          type="text"
+          name="buttonLabel"
+          defaultValue={cfg("buttonLabel", config)}
+          className="rounded-xl border border-line bg-white px-3 py-2 text-sm text-ink w-full"
+        />
+      </div>
+      <div>
+        <label className="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1">
+          Consent label
+        </label>
+        <input
+          type="text"
+          name="consentLabel"
+          defaultValue={cfg("consentLabel", config)}
+          className="rounded-xl border border-line bg-white px-3 py-2 text-sm text-ink w-full"
+        />
+      </div>
     </div>
   );
 }

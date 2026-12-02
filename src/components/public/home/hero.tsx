@@ -117,8 +117,9 @@ export function Hero({ config }: { config: HeroConfig }) {
 }
 
 function HeroPhoto({ src, alt }: { src?: string | null; alt: string }) {
-  const fallback =
-    "https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=1000&q=76";
+  // Local seed media keeps the homepage working before the CMS has a hero image
+  // and avoids allowing a third-party image host in `next.config.ts`.
+  const fallback = "/seed-media/classroom.jpg";
   return (
     <Image
       className="hero-photo"

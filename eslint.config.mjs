@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Generated/ignored local artifacts (not part of the repository).
+    "types/**",
+    ".tmp/**",
   ]),
 ]);
 

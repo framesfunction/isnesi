@@ -78,7 +78,7 @@ export function SiteHeader({ settings }: SiteHeaderProps = {}) {
         <div className="flex items-center gap-2">
           <Link
             href={primaryCallsToAction.donate.href}
-            className="hidden items-center gap-2 rounded-full bg-brand px-5 py-3 text-sm font-bold text-white shadow-[0_4px_0_#10296e] transition-transform hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:inline-flex"
+            className="hidden items-center gap-2 rounded-full bg-brand px-5 py-3 text-sm font-bold !text-white shadow-[0_4px_0_#10296e] transition-transform hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:inline-flex"
           >
             <Heart aria-hidden="true" className="size-4" />
             {primaryCallsToAction.donate.label}
@@ -114,7 +114,7 @@ export function SiteHeader({ settings }: SiteHeaderProps = {}) {
             <Link
               href={primaryCallsToAction.donate.href}
               onClick={closeMenu}
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-brand px-5 text-sm font-bold text-white"
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-brand px-5 text-sm font-bold !text-white"
             >
               <Heart aria-hidden="true" className="size-4" />
               {primaryCallsToAction.donate.label}

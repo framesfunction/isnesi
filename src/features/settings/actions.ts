@@ -10,6 +10,7 @@ import { isSupabaseConfigured } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 import { deleteSiteSettingSchema, saveSiteSettingSchema } from "@/lib/validation/settings";
 import { fieldErrors } from "@/lib/validation/form";
+import type { Json } from "@/types/database";
 
 function revalidateSettings(): void {
   revalidatePath("/admin/settings");
@@ -43,10 +44,24 @@ export async function saveSiteSettingAction(
   }
   const input = parsed.data;
 
+  // Structured settings (nav, footer, contact, social, seo) are JSONB. Accept
+  // JSON text from the editor and keep plain strings as strings.
+  let value: NonNullable<Json> = input.value;
+  const trimmed = input.value.trim();
+  if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+    try {
+      value = JSON.parse(trimmed) as NonNullable<Json>;
+    } catch {
+      return actionError("Value must be valid JSON.", {
+        value: "Enter valid JSON, or a plain string.",
+      });
+    }
+  }
+
   const supabase = await createClient();
   const { error } = await supabase.from("site_settings").upsert({
     key: input.key,
-    value: input.value,
+    value,
     is_public: input.isPublic,
     updated_by: user.id,
   });

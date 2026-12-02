@@ -1,8 +1,7 @@
 // app/(public)/page.tsx
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { SiteHeader } from "@/components/public/site-header";
-import { SiteFooter } from "@/components/public/site-footer";
 import { HomeSections } from "@/components/public/home/sections";
 import type { HomeSection } from "@/components/public/home/sections";
 import { getMediaPublicUrls } from "@/features/media/public-queries";
@@ -10,6 +9,30 @@ import { getPublicPage } from "@/features/pages/queries";
 import { getSiteSettings } from "@/lib/settings";
 
 export const revalidate = 300;
+
+/** SEO for the homepage comes from the CMS page translation, then site settings. */
+export async function generateMetadata(): Promise<Metadata> {
+  const [cmsPage, settings] = await Promise.all([
+    getPublicPage("home"),
+    getSiteSettings(),
+  ]);
+
+  const title = cmsPage?.seoTitle ?? cmsPage?.title ?? settings.seoTitle;
+  const description =
+    cmsPage?.seoDescription ?? cmsPage?.excerpt ?? settings.seoDescription;
+
+  return {
+    // The CMS value is the complete title; do not append the root template.
+    title: { absolute: title },
+    description,
+    openGraph: {
+      title,
+      description,
+      type: "website",
+      url: "/",
+    },
+  };
+}
 
 /** Collect every media id referenced by homepage section configs. */
 function collectMediaIds(sections: HomeSection[]): string[] {
@@ -52,7 +75,6 @@ async function enrichSections(sections: HomeSection[]): Promise<HomeSection[]> {
 }
 
 export default async function HomePage() {
-  const settings = await getSiteSettings();
   const cmsPage = await getPublicPage("home");
 
   if (!cmsPage) return notFound();
@@ -68,13 +90,5 @@ export default async function HomePage() {
     })),
   );
 
-  return (
-    <>
-      <SiteHeader settings={settings} />
-      <main id="main">
-        <HomeSections sections={sections} />
-      </main>
-      <SiteFooter settings={settings} />
-    </>
-  );
+  return <HomeSections sections={sections} />;
 }
