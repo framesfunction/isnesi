@@ -53,6 +53,10 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // Security upgrade: opt into the agentUpgrade experiment for Next.js 16.5.0.
+  experimental: {
+    agentUpgrade: "security",
+  },
   // Tailwind CSS v4 is processed by Turbopack (the default builder in Next 16).
   turbopack: {
     root: projectRoot,
