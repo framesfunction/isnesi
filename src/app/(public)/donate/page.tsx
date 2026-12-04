@@ -8,7 +8,7 @@ import { DonationForm } from "@/components/public/donation-form";
 import { getPublicSiteSettings } from "@/features/settings/queries";
 import { formatCurrency } from "@/lib/format";
 import { siteConfig } from "@/lib/site";
-import { isServiceRoleConfigured } from "@/lib/env";
+import { isOnlineGivingEnabled } from "@/lib/env";
 
 export const revalidate = 300;
 
@@ -31,7 +31,9 @@ export default async function DonatePage() {
     ? donation.currencies
     : [currency, ...donation.currencies];
   const suggested = [5000, 15000, 50000];
-  const onlineGivingOpen = isServiceRoleConfigured() && !!process.env.MOMO_API_USER;
+  // Fail closed: the form is only rendered when an operator has explicitly
+  // opened online giving after the end-to-end payment flow was verified.
+  const onlineGivingOpen = isOnlineGivingEnabled();
 
   return (
     <>

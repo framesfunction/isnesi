@@ -30,13 +30,13 @@ code last changed at `3b2bde5`).
 
 | Variable | Purpose | Required | Default | Read in |
 |---|---|---|---|---|
-| `MOMO_API_USER` | Read by the donate page only to decide whether online giving is open (`onlineGivingOpen`) | Optional | unset ⇒ online giving UI stays closed | `src/app/(public)/donate/page.tsx` |
+| `ONLINE_GIVING_ENABLED` | Opens the public donation, payment and receipt routes. Must be exactly `true`. | Optional | unset ⇒ online giving stays closed | `src/lib/env.ts` (`isOnlineGivingEnabled`) |
 
-Interaction to be aware of: the donate page gate is
-`isServiceRoleConfigured() && !!process.env.MOMO_API_USER`, and
-`isServiceRoleConfigured()` requires **both** `SUPABASE_SERVICE_ROLE_KEY` and
-`CRON_SECRET` to be set. Online giving therefore only opens when three things
-are configured together.
+Interaction to be aware of: `isOnlineGivingEnabled()` is
+`process.env.ONLINE_GIVING_ENABLED === "true" && isServiceRoleConfigured()`,
+and `isServiceRoleConfigured()` requires `SUPABASE_SERVICE_ROLE_KEY`. Online
+giving therefore only opens when both are configured together. Provider
+secrets (`MOMO_*`) live on the Edge Functions, not in this app.
 
 ### npm DB operations (scripts, not runtime)
 

@@ -4,6 +4,7 @@ import { ActionForm } from "@/components/admin/action-form";
 import { AdminPageHeader } from "@/components/admin/page-header";
 import { EmptyState } from "@/components/admin/empty-state";
 import { ListToolbar } from "@/components/admin/list-toolbar";
+import { MediaFileField } from "@/components/admin/media-file-field";
 import { RIGHTS_LABELS, StatusBadge } from "@/components/admin/status-badge";
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
@@ -151,26 +152,7 @@ export default async function AdminMediaPage({
           {" "}
           <ActionForm action={uploadMediaAction} submitLabel="Upload media">
             {" "}
-            <div className="rounded-2xl border-2 border-dashed border-line p-8 text-center mb-6">
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp,image/avif,application/pdf,video/mp4,video/webm"
-                name="file"
-                required
-                className="sr-only"
-                aria-label="Select media file to upload"
-              />
-              <label className="cursor-pointer flex flex-col items-center justify-center gap-2">
-                <span className="text-2xl">📁</span>
-                <span className="font-bold text-brand">
-                  Click to browse, or drag and drop a file
-                </span>
-              </label>
-              <p className="text-xs text-ink-muted">
-                JPEG, PNG, WebP, AVIF, PDF up to 10 MB · MP4/WebM video up to 50
-                MB
-              </p>
-            </div>
+            <MediaFileField />
             <div className="grid gap-4 sm:grid-cols-3">
               <div className="flex-1">
                 <label className={FIELD_LABELS}>
@@ -180,7 +162,6 @@ export default async function AdminMediaPage({
                     name="altText"
                     placeholder="Describe the image"
                     className={INPUT_CLASS}
-                    required
                   />{" "}
                 </label>
               </div>
@@ -249,7 +230,9 @@ export default async function AdminMediaPage({
             <p className="mt-3 text-xs text-ink-muted">
               {" "}
               Only upload material whose rights and consent are cleared for public
-              distribution.{" "}
+              distribution. Assets with a pending or restricted rights status are held
+              in private staging and cannot be served publicly until their rights are
+              recorded.{" "}
             </p>
           </ActionForm>
         </CardContent>

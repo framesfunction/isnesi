@@ -11,6 +11,7 @@
  * content" — they are the last-resort renderable fallback.
  */
 
+import { headerNavigation } from "@/lib/site";
 import { createPublicClient } from "@/lib/supabase/public";
 
 export type SocialLink = { platform: string; url: string };
@@ -46,66 +47,84 @@ const DEFAULTS: SiteSettings = {
   themeColor: "#1B3FA0",
   siteName: "ISNESI",
   tagline: "We Leave No Child Behind.",
-  nav: [
-    { label: "About", href: "#about" },
-    { label: "Our Work", href: "#work" },
-    { label: "Impact", href: "#impact" },
-    { label: "Stories", href: "#stories" },
-    { label: "News", href: "#news" },
-    { label: "Get Involved", href: "#involved" },
-    { label: "Contact", href: "#contact" },
-  ],
+  // Fallbacks always point at real routes so navigation works from every page.
+  nav: headerNavigation.map(({ label, href }) => ({ label, href })),
   footerText: "We Leave No Child Behind.\nDisability is part of human diversity.",
   footerColumns: [
     {
       heading: "Discover",
       links: [
-        { label: "About us", href: "#about" },
-        { label: "Our work", href: "#work" },
-        { label: "Our impact", href: "#impact" },
-        { label: "Stories", href: "#stories" },
+        { label: "About us", href: "/about" },
+        { label: "Our programmes", href: "/programmes" },
+        { label: "Our impact", href: "/impact" },
+        { label: "Stories & news", href: "/stories" },
       ],
     },
     {
       heading: "Get involved",
       links: [
-        { label: "Volunteer", href: "#involved" },
-        { label: "Partner", href: "#involved" },
-        { label: "Refer a child", href: "#involved" },
-        { label: "Donate", href: "#donate" },
+        { label: "Volunteer", href: "/get-involved" },
+        { label: "Partner with us", href: "/partners" },
+        { label: "Refer a child", href: "/contact" },
+        { label: "Donate", href: "/donate" },
       ],
     },
     {
       heading: "More",
       links: [
-        { label: "News", href: "#news" },
-        { label: "Contact", href: "#contact" },
-        { label: "Privacy & accessibility", href: "#contact" },
+        { label: "Centres", href: "/centers" },
+        { label: "Kids corner", href: "/kids-corner" },
+        { label: "Contact", href: "/contact" },
       ],
     },
   ],
-  footerSocial: [
-    { platform: "Facebook", url: "#" },
-    { platform: "Instagram", url: "#" },
-    { platform: "LinkedIn", url: "#" },
-  ],
+  // Social accounts are configured by staff. No placeholder links are rendered.
+  footerSocial: [],
   copyrightHolder: "ISNESI",
   contactEmail: "hello@isnesi.org",
   contactEmailHref: "mailto:hello@isnesi.org",
-  contactLocation: "Cameroon · Add verified office address",
-  contactPhone: "+237 [OFFICIAL NUMBER]",
-  contactPhoneHref: "https://wa.me/237000000000",
+  contactLocation: "Cameroon",
+  // Phone and WhatsApp stay empty until an official number is published.
+  contactPhone: "",
+  contactPhoneHref: "",
   contactSocialLabel: "Follow along",
-  contactSocial: [
-    { platform: "Facebook", url: "#" },
-    { platform: "Instagram", url: "#" },
-    { platform: "LinkedIn", url: "#" },
-  ],
-  whatsapp: "https://wa.me/237000000000",
+  contactSocial: [],
+  whatsapp: "",
 };
+
+/**
+ * Older CMS rows (and the reference homepage seed) stored in-page anchors such
+ * as `#about`. Those anchors only exist on the homepage, so every other route
+ * had dead navigation. Map them to the canonical route at read time.
+ */
+const LEGACY_ANCHOR_ROUTES: Record<string, string> = {
+  "#about": "/about",
+  "#work": "/programmes",
+  "#programmes": "/programmes",
+  "#impact": "/impact",
+  "#stories": "/stories",
+  "#news": "/stories",
+  "#involved": "/get-involved",
+  "#contact": "/contact",
+  "#donate": "/donate",
+  "#partners": "/partners",
+  "#centers": "/centers",
+};
+
+/** Resolve a CMS href to a real destination, or `""` when it is a placeholder. */
+function canonicalHref(value: string): string {
+  const href = value.trim();
+  if (href === "" || href === "#") return "";
+  return LEGACY_ANCHOR_ROUTES[href] ?? href;
+}
 
 function asString(value: unknown, fallback: string): string {
   return typeof value === "string" && value.length > 0 ? value : fallback;
+}
+
+/** Like `asString`, but an explicit empty CMS value means "not published yet". */
+function asOptionalString(value: unknown, fallback: string): string {
+  return typeof value === "string" ? value.trim() : fallback;
 }
 
 function asStringOrNull(value: unknown): string | null {
@@ -140,34 +159,45 @@ function isRawFooterColumn(col: unknown): col is RawFooterColumn {
   );
 }
 
-function asNavLinks(value: unknown): NavLink[] {
-  if (!Array.isArray(value)) return DEFAULTS.nav;
-  return value
+function asNavLinks(value: unknown, fallback: NavLink[] = []): NavLink[] {
+  if (!Array.isArray(value)) return fallback;
+  const links = value
     .filter(isRawNavLink)
     .map((item) => ({
       label: item.label,
-      href: typeof item.href === "string" ? item.href : "#",
-    }));
+      href: typeof item.href === "string" ? canonicalHref(item.href) : "",
+    }))
+    // A link with no real destination is worse than no link at all.
+    .filter((item) => item.href.length > 0);
+  return links.length > 0 ? links : fallback;
 }
 
-function asSocialLinks(value: unknown): SocialLink[] {
-  if (!Array.isArray(value)) return DEFAULTS.footerSocial;
+function asSocialLinks(value: unknown, fallback: SocialLink[] = []): SocialLink[] {
+  if (!Array.isArray(value)) return fallback;
   return value
     .filter(isRawSocialLink)
     .map((item) => ({
       platform: item.platform,
-      url: typeof item.url === "string" ? item.url : "#",
-    }));
+      url: typeof item.url === "string" ? item.url.trim() : "",
+    }))
+    .filter((item) => item.url !== "" && item.url !== "#");
 }
 
 function asFooterColumns(value: unknown): SiteSettings["footerColumns"] {
   if (!Array.isArray(value)) return DEFAULTS.footerColumns;
-  return value
+  const columns = value
     .filter(isRawFooterColumn)
     .map((col) => ({
       heading: col.heading,
-      links: asNavLinks(col.links),
-    }));
+      // The reference seed linked "Privacy & accessibility" at the contact
+      // page because no policy page existed. Do not publish a mislabelled link.
+      links: asNavLinks(col.links).filter(
+        (link) =>
+          !(link.href === "/contact" && /privacy|accessibility/i.test(link.label)),
+      ),
+    }))
+    .filter((col) => col.links.length > 0);
+  return columns.length > 0 ? columns : DEFAULTS.footerColumns;
 }
 
 export async function getSiteSettings(): Promise<SiteSettings> {
@@ -204,16 +234,16 @@ export async function getSiteSettings(): Promise<SiteSettings> {
     themeColor: asString(seo.themeColor, DEFAULTS.themeColor),
     siteName: asString(seo.siteName, DEFAULTS.siteName),
     tagline: asString(footer.tagline ?? footer.text, DEFAULTS.tagline),
-    nav: asNavLinks(nav),
+    nav: asNavLinks(nav, DEFAULTS.nav),
     footerText: asString(footer.text, DEFAULTS.footerText),
     footerColumns: asFooterColumns(footer.columns),
     footerSocial: asSocialLinks(footer.social),
     copyrightHolder: asString(footer.copyrightHolder, DEFAULTS.copyrightHolder),
     contactEmail: asString(contact.email, DEFAULTS.contactEmail),
     contactEmailHref: asString(contact.emailHref, DEFAULTS.contactEmailHref),
-    contactLocation: asString(contact.location, DEFAULTS.contactLocation),
-    contactPhone: asString(contact.phone, DEFAULTS.contactPhone),
-    contactPhoneHref: asString(
+    contactLocation: asOptionalString(contact.location, DEFAULTS.contactLocation),
+    contactPhone: asOptionalString(contact.phone, DEFAULTS.contactPhone),
+    contactPhoneHref: asOptionalString(
       contact.phoneHref,
       DEFAULTS.contactPhoneHref,
     ),
@@ -222,6 +252,9 @@ export async function getSiteSettings(): Promise<SiteSettings> {
       DEFAULTS.contactSocialLabel,
     ),
     contactSocial: asSocialLinks(contact.social),
-    whatsapp: asString(social.whatsapp ?? contact.whatsapp, DEFAULTS.whatsapp),
+    whatsapp: asOptionalString(
+      social.whatsapp ?? contact.whatsapp,
+      DEFAULTS.whatsapp,
+    ),
   };
 }

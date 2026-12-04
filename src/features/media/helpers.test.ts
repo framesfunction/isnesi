@@ -1,13 +1,21 @@
 import { describe, expect, it } from "vitest";
 
+import { MEDIA_ALLOWED_MIME } from "@/lib/validation/cms";
 import {
   buildObjectPath,
   extensionFor,
   formatBytes,
   isImageMime,
+  MEDIA_ACCEPT,
   publicObjectUrl,
   safeFileName,
 } from "@/features/media/helpers";
+
+describe("MEDIA_ACCEPT", () => {
+  it("stays in sync with the server-side mime allow-list", () => {
+    expect(MEDIA_ACCEPT.split(",")).toEqual([...MEDIA_ALLOWED_MIME]);
+  });
+});
 
 describe("safeFileName", () => {
   it("lowercases and dash-separates spaces", () => {
@@ -29,6 +37,8 @@ describe("extensionFor", () => {
   it("maps trusted mime types", () => {
     expect(extensionFor("image/jpeg", "photo.png")).toBe("jpg");
     expect(extensionFor("application/pdf", "report.docx")).toBe("pdf");
+    expect(extensionFor("video/mp4", "clip.mov")).toBe("mp4");
+    expect(extensionFor("video/webm", "clip")).toBe("webm");
   });
 
   it("falls back to the file name extension, then bin", () => {

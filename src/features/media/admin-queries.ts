@@ -88,7 +88,7 @@ type MediaRow = {
 };
 
 const MEDIA_COLUMNS =
-  "id, bucket_id, object_path, file_name, mime_type, byte_size, width, height, alt_text, caption, credit, rights_status, rights_reference, consent_reference, safeguarding_reviewed, created_at, uploaded_by";
+  "id, bucket_id, object_path, file_name, mime_type, byte_size, width, height, alt_text, caption, credit, rights_status, rights_reference, consent_reference, safeguarding_reviewed, created_at, uploaded_by, crop";
 
 function toAsset(row: MediaRow, usageCount: number): AdminMediaAsset {
   return {

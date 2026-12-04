@@ -2,6 +2,9 @@
 
 import { useState } from "react";
 
+import { EnquiryForm } from "@/components/public/enquiry-form";
+import type { EnquiryTypeInput } from "@/lib/validation/enquiry";
+
 export type GetInvolvedConfig = {
   eyebrow?: string | null;
   heading?: string | null;
@@ -9,21 +12,43 @@ export type GetInvolvedConfig = {
   referralNote?: string | null;
   tabs: string[];
   submitLabel?: string | null;
-  disclaimer?: string | null;
 };
 
-const TAB_LABELS: Record<string, string> = {
-  Volunteer: "How would you like to volunteer?",
-  Partner: "Tell us about your organisation and partnership idea.",
-  "Refer a child": "Share a safe way for our team to contact the family. Please do not include sensitive medical details.",
-};
+/**
+ * The tab labels are editorial copy, so they are matched loosely to the CRM's
+ * enquiry taxonomy. Anything unrecognised is recorded as a general enquiry
+ * rather than silently discarded.
+ */
+const TAB_TYPES: Array<{ pattern: RegExp; type: EnquiryTypeInput }> = [
+  { pattern: /volunteer/i, type: "volunteer" },
+  { pattern: /partner|organis/i, type: "partnership" },
+  { pattern: /media|press/i, type: "media" },
+  { pattern: /refer|child|family/i, type: "contact" },
+];
 
-/** Get Involved section (id="involved" in the reference) with an enquiry form. */
+function enquiryTypeForTab(tab: string): EnquiryTypeInput {
+  return TAB_TYPES.find(({ pattern }) => pattern.test(tab))?.type ?? "other";
+}
+
+/**
+ * Get Involved section (id="involved" in the reference).
+ *
+ * Submissions go through the same server action and CRM intake as the contact
+ * page. The tab strip only chooses the enquiry type — it never changes where
+ * the data is sent.
+ */
 export function GetInvolved({ config }: { config: GetInvolvedConfig }) {
-  const tabs = config.tabs ?? ["Volunteer", "Partner", "Refer a child"];
-  const [kind, setKind] = useState(tabs[0] ?? "Volunteer");
-
-  const detailsLabel = TAB_LABELS[kind] ?? TAB_LABELS[tabs[0] ?? "Volunteer"] ?? "How would you like to volunteer?";
+  const configuredTabs = Array.isArray(config.tabs)
+    ? config.tabs.filter(
+        (tab): tab is string => typeof tab === "string" && tab.trim().length > 0,
+      )
+    : [];
+  const tabs =
+    configuredTabs.length > 0
+      ? configuredTabs
+      : ["Volunteer", "Partner", "Refer a child"];
+  const [activeTab, setActiveTab] = useState(tabs[0]);
+  const enquiryType = enquiryTypeForTab(activeTab);
 
   return (
     <section className="getin" id="involved">
@@ -35,49 +60,26 @@ export function GetInvolved({ config }: { config: GetInvolvedConfig }) {
           {config.referralNote ? <p>{config.referralNote}</p> : null}
         </div>
         <div className="form-card">
-          <div className="tabs" role="tablist" aria-label="Choose enquiry type">
+          <div className="tabs" role="group" aria-label="Choose enquiry type">
             {tabs.map((tab, index) => (
               <button
-                key={index}
+                key={`${tab}-${index}`}
                 type="button"
-                role="tab"
-                aria-selected={kind === tab}
-                data-kind={tab}
-                onClick={() => setKind(tab)}
+                aria-pressed={activeTab === tab}
+                onClick={() => setActiveTab(tab)}
               >
                 {tab}
               </button>
             ))}
           </div>
-          <form id="enquiry" noValidate>
-            <input type="hidden" id="kind" name="kind" value={kind} />
-            <div className="two">
-              <div className="field">
-                <label htmlFor="name">Your name</label>
-                <input id="name" name="name" autoComplete="name" required />
-              </div>
-              <div className="field">
-                <label htmlFor="email">Email address</label>
-                <input id="email" name="email" type="email" autoComplete="email" required />
-              </div>
-            </div>
-            <div className="field">
-              <label htmlFor="phone">Phone number (optional)</label>
-              <input id="phone" name="phone" autoComplete="tel" />
-            </div>
-            <div className="field">
-              <label htmlFor="details" id="detailsLabel">
-                {detailsLabel}
-              </label>
-              <textarea id="details" name="details" required />
-            </div>
-            <button className="btn" type="submit">
-              {config.submitLabel ?? "Send enquiry →"}
-            </button>
-            <p className="note">
-              {config.disclaimer ?? "Demo only: information stays in this browser session and is not sent to ISNESI. Connect a secure backend before launch."}
-            </p>
-          </form>
+          {/* Remount on tab change so the fixed enquiry type resets cleanly. */}
+          <EnquiryForm
+            key={enquiryType}
+            kind={enquiryType}
+            bare
+            hideHeading
+            submitLabel={config.submitLabel ?? "Send enquiry"}
+          />
         </div>
       </div>
     </section>

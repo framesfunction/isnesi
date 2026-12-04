@@ -253,13 +253,31 @@
 /* -------------------------------------------------------------------------- */
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  /* Stop decorative loops and entrance animations. */
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+    animation-delay: 0ms !important;
+  }
+
+  /*
+   * Remove movement, not feedback. Colour, opacity, outline and shadow changes
+   * still communicate hover, focus, validation and busy states; transform,
+   * translate and scale transitions are dropped.
+   */
+  *,
+  *::before,
+  *::after {
+    transition-property: color, background-color, border-color, outline-color,
+      text-decoration-color, fill, stroke, opacity, box-shadow !important;
+    transition-duration: 150ms !important;
+    transition-timing-function: ease !important;
   }
 }
 
@@ -859,10 +877,15 @@ section {
   font-weight: 900;
   cursor: pointer;
 }
-.tabs button[aria-selected="true"] {
+.tabs button[aria-selected="true"],
+.tabs button[aria-pressed="true"] {
   background: var(--brand);
   color: white;
   border-color: var(--brand);
+}
+.tabs button:focus-visible {
+  outline: 3px solid var(--brand);
+  outline-offset: 2px;
 }
 .field {
   margin-bottom: 14px;

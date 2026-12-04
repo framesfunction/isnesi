@@ -86,6 +86,85 @@ export type Database = {
           },
         ];
       };
+      center_media: {
+        Row: {
+          caption: string | null;
+          center_id: string;
+          created_at: string;
+          id: string;
+          is_cover: boolean;
+          media_asset_id: string;
+          media_type: string;
+          sort_order: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          caption?: string | null;
+          center_id: string;
+          created_at?: string;
+          id?: string;
+          is_cover?: boolean;
+          media_asset_id: string;
+          media_type?: string;
+          sort_order?: number;
+          updated_at?: string;
+        };
+        Update: {
+          caption?: string | null;
+          center_id?: string;
+          created_at?: string;
+          id?: string;
+          is_cover?: boolean;
+          media_asset_id?: string;
+          media_type?: string;
+          sort_order?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "center_media_center_id_fkey";
+            columns: ["center_id"];
+            isOneToOne: false;
+            referencedRelation: "centers";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "center_media_media_asset_id_fkey";
+            columns: ["media_asset_id"];
+            isOneToOne: false;
+            referencedRelation: "media_assets";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      center_translations: {
+        Row: {
+          center_id: string;
+          description: string | null;
+          locale: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          center_id: string;
+          description?: string | null;
+          locale: string;
+        };
+        Update: {
+          center_id?: string;
+          description?: string | null;
+          locale?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "center_translations_center_id_fkey";
+            columns: ["center_id"];
+            isOneToOne: false;
+            referencedRelation: "centers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       centers: {
         Row: {
           address: string;
@@ -150,85 +229,6 @@ export type Database = {
           {
             foreignKeyName: "centers_map_media_id_fkey";
             columns: ["map_media_id"];
-            isOneToOne: false;
-            referencedRelation: "media_assets";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      center_translations: {
-        Row: {
-          center_id: string;
-          description: string | null;
-          locale: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          center_id: string;
-          description?: string | null;
-          locale: string;
-        };
-        Update: {
-          center_id?: string;
-          description?: string | null;
-          locale?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "center_translations_center_id_fkey";
-            columns: ["center_id"];
-            isOneToOne: false;
-            referencedRelation: "centers";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      center_media: {
-        Row: {
-          caption: string | null;
-          center_id: string;
-          created_at: string;
-          id: string;
-          is_cover: boolean;
-          media_asset_id: string;
-          media_type: string;
-          sort_order: number;
-          updated_at: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          caption?: string | null;
-          center_id: string;
-          created_at?: string;
-          id?: string;
-          is_cover?: boolean;
-          media_asset_id: string;
-          media_type?: string;
-          sort_order?: number;
-          updated_at?: string;
-        };
-        Update: {
-          caption?: string | null;
-          center_id?: string;
-          created_at?: string;
-          id?: never;
-          is_cover?: boolean;
-          media_asset_id?: string;
-          media_type?: string;
-          sort_order?: number;
-          updated_at?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "center_media_center_id_fkey";
-            columns: ["center_id"];
-            isOneToOne: false;
-            referencedRelation: "centers";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "center_media_media_asset_id_fkey";
-            columns: ["media_asset_id"];
             isOneToOne: false;
             referencedRelation: "media_assets";
             referencedColumns: ["id"];
@@ -567,6 +567,7 @@ export type Database = {
           amount_minor: number;
           approved_at: string | null;
           approved_by: string | null;
+          completed_at: string | null;
           created_at: string;
           donation_id: string;
           id: string;
@@ -581,6 +582,7 @@ export type Database = {
           amount_minor: number;
           approved_at?: string | null;
           approved_by?: string | null;
+          completed_at?: string | null;
           created_at?: string;
           donation_id: string;
           id?: string;
@@ -594,6 +596,7 @@ export type Database = {
           amount_minor?: number;
           approved_at?: string | null;
           approved_by?: string | null;
+          completed_at?: string | null;
           created_at?: string;
           donation_id?: string;
           id?: string;
@@ -619,6 +622,7 @@ export type Database = {
           campaign_id: string | null;
           created_at: string;
           currency: string;
+          document_storage_key: string | null;
           donation_type: string;
           donor_email: string | null;
           donor_name: string | null;
@@ -639,6 +643,7 @@ export type Database = {
           campaign_id?: string | null;
           created_at?: string;
           currency?: string;
+          document_storage_key?: string | null;
           donation_type?: string;
           donor_email?: string | null;
           donor_name?: string | null;
@@ -658,6 +663,7 @@ export type Database = {
           campaign_id?: string | null;
           created_at?: string;
           currency?: string;
+          document_storage_key?: string | null;
           donation_type?: string;
           donor_email?: string | null;
           donor_name?: string | null;
@@ -1549,6 +1555,45 @@ export type Database = {
             columns: ["template_id"];
             isOneToOne: false;
             referencedRelation: "notification_templates";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      page_revisions: {
+        Row: {
+          change_note: string | null;
+          changed_by: string | null;
+          created_at: string;
+          id: number;
+          page_id: string;
+          revision_no: number;
+          snapshot: NonNullable<Json>;
+        };
+        ComputedFields: never;
+        Insert: {
+          change_note?: string | null;
+          changed_by?: string | null;
+          created_at?: string;
+          id?: never;
+          page_id: string;
+          revision_no: number;
+          snapshot: NonNullable<Json>;
+        };
+        Update: {
+          change_note?: string | null;
+          changed_by?: string | null;
+          created_at?: string;
+          id?: never;
+          page_id?: string;
+          revision_no?: number;
+          snapshot?: NonNullable<Json>;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "page_revisions_page_id_fkey";
+            columns: ["page_id"];
+            isOneToOne: false;
+            referencedRelation: "pages";
             referencedColumns: ["id"];
           },
         ];

@@ -16,7 +16,7 @@ export const createDonationSchema = z.object({
   amountMinor: z
     .coerce.number()
     .int("Amount must be a whole number.")
-    .positive("Amount must be greater than zero.")
+    .min(100, "The minimum donation is 100.")
     .max(10_000_000_000, "Amount is too large."),
   currency: z
     .string()

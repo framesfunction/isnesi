@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { isOnlineGivingEnabled } from "@/lib/env";
 import { formatCurrency } from "@/lib/format";
 import Link from "next/link";
 import { ArrowRight, AlertCircle } from "lucide-react";
@@ -31,6 +32,11 @@ export default async function DonationPaymentPage({
   params: Promise<{ donationId: string }>;
 }) {
   const { donationId } = await params;
+
+  // The public intent → provider → webhook flow is not complete until an
+  // operator opens online giving. Do not expose a payment page before then.
+  if (!isOnlineGivingEnabled()) notFound();
+
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("donations")

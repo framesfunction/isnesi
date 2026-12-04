@@ -9,6 +9,16 @@
 
 export const MEDIA_PUBLIC_BUCKET = "public-media";
 export const MEDIA_PRIVATE_BUCKET = "private-documents";
+/** Private holding bucket for assets whose rights are not cleared yet. */
+export const MEDIA_STAGING_BUCKET = "media-staging";
+
+/**
+ * Value for the upload control's `accept` attribute. Kept here (not imported
+ * from the validation module) so the client bundle does not pull in every CMS
+ * schema just to render a file picker.
+ */
+export const MEDIA_ACCEPT =
+  "image/jpeg,image/png,image/webp,image/avif,application/pdf,video/mp4,video/webm";
 
 /** The documented mime types a bucket may hold (mirrors the Storage policies). */
 export const MIME_EXTENSIONS: Record<string, string> = {
@@ -17,6 +27,8 @@ export const MIME_EXTENSIONS: Record<string, string> = {
   "image/webp": "webp",
   "image/avif": "avif",
   "application/pdf": "pdf",
+  "video/mp4": "mp4",
+  "video/webm": "webm",
 };
 
 /** Lowercase, dash-separated, path-safe file name. Never empty, never a path. */

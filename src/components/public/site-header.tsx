@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { BrandMark } from "@/components/shared/brand-mark";
-import { primaryCallsToAction } from "@/lib/site";
+import { headerNavigation, primaryCallsToAction } from "@/lib/site";
 import type { SiteSettings, NavLink } from "@/lib/settings";
 
 export type SiteHeaderProps = {
@@ -26,15 +26,12 @@ export function SiteHeader({ settings }: SiteHeaderProps = {}) {
   const [menuPath, setMenuPath] = useState(pathname);
   const closeMenu = () => setOpen(false);
 
-  const nav: NavLink[] = settings?.nav ?? [
-    { label: "About", href: "#about" },
-    { label: "Our Work", href: "#work" },
-    { label: "Impact", href: "#impact" },
-    { label: "Stories", href: "#stories" },
-    { label: "News", href: "#news" },
-    { label: "Get Involved", href: "#involved" },
-    { label: "Contact", href: "#contact" },
-  ];
+  // `getSiteSettings` already canonicalises CMS anchors to real routes. The
+  // local fallback is only used when the header is rendered without settings.
+  const nav: NavLink[] =
+    settings?.nav && settings.nav.length > 0
+      ? settings.nav
+      : headerNavigation.map(({ label, href }) => ({ label, href }));
 
   if (menuPath !== pathname) {
     setMenuPath(pathname);
@@ -57,7 +54,9 @@ export function SiteHeader({ settings }: SiteHeaderProps = {}) {
 
         <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
           {nav.map((item) => {
-            const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+            const active =
+              item.href.startsWith("/") &&
+              (pathname === item.href || pathname.startsWith(`${item.href}/`));
             return (
               <Link
                 key={item.href}
@@ -104,6 +103,12 @@ export function SiteHeader({ settings }: SiteHeaderProps = {}) {
                 key={item.href}
                 href={item.href}
                 onClick={closeMenu}
+                aria-current={
+                  item.href.startsWith("/") &&
+                  (pathname === item.href || pathname.startsWith(`${item.href}/`))
+                    ? "page"
+                    : undefined
+                }
                 className="rounded-xl px-3 py-3 text-base font-semibold text-ink transition-colors hover:bg-brand-soft hover:text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
               >
                 <span className="block">{item.label}</span>

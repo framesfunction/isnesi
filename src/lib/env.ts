@@ -111,3 +111,16 @@ export function getServerEnv(): ServerEnv {
 export function isServiceRoleConfigured(): boolean {
   return serverEnvSchema.safeParse(readRaw()).success;
 }
+
+/**
+ * Whether public online giving may be offered.
+ *
+ * Closed by default. `ONLINE_GIVING_ENABLED=true` is an operational switch that
+ * must only be set after the public donation-intent Edge Function, the
+ * signature-verified payment webhook and receipt delivery have been deployed
+ * and tested against the provider in staging. Provider secrets live on the
+ * Edge Functions, not in this app, so their presence is not checked here.
+ */
+export function isOnlineGivingEnabled(): boolean {
+  return process.env.ONLINE_GIVING_ENABLED === "true" && isServiceRoleConfigured();
+}

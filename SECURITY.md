@@ -65,9 +65,10 @@ Include: affected file/route/Edge Function, commit hash, how to reproduce, and
 - **CI pipeline now runs on every push** (`.github/workflows/ci.yml`): lint,
   typecheck, Vitest, `next build`, `npm audit`. This is the build gate that
   would have caught the `5f41b3a` regression.
-- **The donate page gate** opens online giving when `MOMO_API_USER` plus the
-  service-role config are present; the payment capture details live in Edge
-  Functions whose secrets must be set at deployment time.
+- **The donate page gate** opens online giving only when
+  `ONLINE_GIVING_ENABLED=true` plus the service-role config are present. The
+  payment capture details live in Edge Functions whose secrets must be set at
+  deployment time; the Next.js app never talks to the provider directly.
 - **No MFA enforcement, no CAPTCHA on public forms, no transactional-email
   provider decision.** These are documented organizational follow-ups in
   `supabase/README.md`.

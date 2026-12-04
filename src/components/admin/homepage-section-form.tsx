@@ -798,17 +798,6 @@ function GetInFields({ config }: FieldProps) {
           className="rounded-xl border border-line bg-white px-3 py-2 text-sm text-ink w-full"
         />
       </div>
-      <div>
-        <label className="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1">
-          Disclaimer
-        </label>
-        <textarea
-          name="disclaimer"
-          defaultValue={cfg("disclaimer", config)}
-          rows={3}
-          className="rounded-xl border border-line bg-white px-3 py-2 text-sm text-ink w-full"
-        />
-      </div>
     </div>
   );
 }
@@ -816,6 +805,10 @@ function GetInFields({ config }: FieldProps) {
 function DonateFields({ config }: FieldProps) {
   return (
     <div className="space-y-4">
+      <p className="rounded-xl bg-cream px-3 py-2 text-xs text-ink-muted">
+        This section links to the giving page. Amounts, frequency and payment
+        method are chosen there, so they are not edited here.
+      </p>
       <div>
         <label className="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1">
           Eyebrow
@@ -851,40 +844,7 @@ function DonateFields({ config }: FieldProps) {
       </div>
       <div>
         <label className="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1">
-          Frequencies (JSON array)
-        </label>
-        <textarea
-          name="frequencies"
-          defaultValue={cfgJson("frequencies", config)}
-          rows={3}
-          className="rounded-xl border border-line bg-white px-3 py-2 text-sm text-ink w-full font-mono"
-        />
-      </div>
-      <div>
-        <label className="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1">
-          Amounts (JSON array)
-        </label>
-        <textarea
-          name="amounts"
-          defaultValue={cfgJson("amounts", config)}
-          rows={3}
-          className="rounded-xl border border-line bg-white px-3 py-2 text-sm text-ink w-full font-mono"
-        />
-      </div>
-      <div>
-        <label className="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1">
-          Methods (JSON array)
-        </label>
-        <textarea
-          name="methods"
-          defaultValue={cfgJson("methods", config)}
-          rows={3}
-          className="rounded-xl border border-line bg-white px-3 py-2 text-sm text-ink w-full font-mono"
-        />
-      </div>
-      <div>
-        <label className="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1">
-          Payment note
+          Note under the button
         </label>
         <input
           type="text"
@@ -901,17 +861,6 @@ function DonateFields({ config }: FieldProps) {
           type="text"
           name="continueLabel"
           defaultValue={cfg("continueLabel", config)}
-          className="rounded-xl border border-line bg-white px-3 py-2 text-sm text-ink w-full"
-        />
-      </div>
-      <div>
-        <label className="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1">
-          Disclaimer
-        </label>
-        <textarea
-          name="disclaimer"
-          defaultValue={cfg("disclaimer", config)}
-          rows={3}
           className="rounded-xl border border-line bg-white px-3 py-2 text-sm text-ink w-full"
         />
       </div>

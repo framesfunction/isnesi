@@ -36,14 +36,20 @@ export function SiteFooter({ settings }: SiteFooterProps = {}) {
           <p style={{ marginTop: 14, whiteSpace: "pre-line" }}>
             {footer.footerText}
           </p>
-          <div className="social">
-            {(footer.footerSocial ?? []).map((social, index) => (
-              <a key={index} href={social.url}>
-                <span aria-hidden="true">{socialInitial(social.platform)}</span>
-                <span className="sr-only">{social.platform}</span>
-              </a>
-            ))}
-          </div>
+          {(footer.footerSocial ?? []).length > 0 ? (
+            <div className="social">
+              {(footer.footerSocial ?? []).map((social, index) => (
+                <a
+                  key={`${social.platform}-${index}`}
+                  href={social.url}
+                  rel="noopener noreferrer"
+                >
+                  <span aria-hidden="true">{socialInitial(social.platform)}</span>
+                  <span className="sr-only">{social.platform}</span>
+                </a>
+              ))}
+            </div>
+          ) : null}
         </div>
 
         {(footer.footerColumns ?? []).map((column, ci) => (

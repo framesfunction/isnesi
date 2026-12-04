@@ -1,5 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
+import { isOnlineGivingEnabled } from "@/lib/env";
 import { formatCurrency, formatDate } from "@/lib/format";
+import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -12,6 +14,11 @@ export default async function DonationReceiptPage({
   params: Promise<{ reference: string }>;
 }) {
   const { reference } = await params;
+
+  // Receipts are part of the online giving flow; keep them closed until an
+  // operator has opened and tested that flow.
+  if (!isOnlineGivingEnabled()) notFound();
+
   const supabase = await createClient();
   const { data: donation, error } = await supabase
     .from("donations")

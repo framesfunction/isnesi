@@ -21,8 +21,15 @@ type FormValues = z.input<typeof enquirySchema>;
 type EnquiryFormProps = {
   /** Restrict the enquiry types offered on this page. */
   kinds?: EnquiryTypeInput[];
+  /** Fix the enquiry type and hide the selector (e.g. when a tab strip sets it). */
+  kind?: EnquiryTypeInput;
   title?: string;
   description?: string;
+  /** Hide the card heading when the surrounding section already provides one. */
+  hideHeading?: boolean;
+  /** Drop the card chrome when the form is nested inside an existing card. */
+  bare?: boolean;
+  submitLabel?: string;
 };
 
 function FieldError({ id, message }: { id: string; message?: string }) {
@@ -36,8 +43,12 @@ function FieldError({ id, message }: { id: string; message?: string }) {
 
 export function EnquiryForm({
   kinds = [...ENQUIRY_TYPES],
+  kind,
   title = "Send us a message",
   description = "Tell us how we can help. We usually reply within a few working days.",
+  hideHeading = false,
+  bare = false,
+  submitLabel = "Send message",
 }: EnquiryFormProps) {
   const [state, formAction] = useActionState<EnquiryFormState, FormData>(
     submitEnquiryAction,
@@ -52,7 +63,7 @@ export function EnquiryForm({
   } = useForm<FormValues>({
     resolver: zodResolver(enquirySchema),
     defaultValues: {
-      enquiryType: kinds[0],
+      enquiryType: kind ?? kinds[0],
       fullName: "",
       email: "",
       phone: "",
@@ -92,10 +103,14 @@ export function EnquiryForm({
     <form
       onSubmit={handleSubmit(onSubmit)}
       noValidate
-      className="rounded-3xl border-2 border-line bg-white p-6 sm:p-8"
+      className={bare ? "" : "rounded-3xl border-2 border-line bg-white p-6 sm:p-8"}
     >
-      <h2 className="text-2xl font-black tracking-tight text-brand">{title}</h2>
-      <p className="mt-2 text-sm text-ink-muted">{description}</p>
+      {hideHeading ? null : (
+        <>
+          <h2 className="text-2xl font-black tracking-tight text-brand">{title}</h2>
+          <p className="mt-2 text-sm text-ink-muted">{description}</p>
+        </>
+      )}
 
       {state.status === "error" && state.message ? (
         <p
@@ -107,21 +122,23 @@ export function EnquiryForm({
       ) : null}
 
       <div className="mt-6 grid gap-5">
-        <div className="grid gap-2">
-          <Label htmlFor="enquiryType">What is this about?</Label>
-          <select
-            id="enquiryType"
-            {...register("enquiryType")}
-            className="min-h-11 w-full rounded-xl border-2 border-input bg-white px-4 text-sm text-ink focus-visible:border-brand"
-          >
-            {kinds.map((kind) => (
-              <option key={kind} value={kind}>
-                {enquiryTypeLabel(kind)}
-              </option>
-            ))}
-          </select>
-          <FieldError id="enquiryType-error" message={errorFor("enquiryType")} />
-        </div>
+        {kind ? null : (
+          <div className="grid gap-2">
+            <Label htmlFor="enquiryType">What is this about?</Label>
+            <select
+              id="enquiryType"
+              {...register("enquiryType")}
+              className="min-h-11 w-full rounded-xl border-2 border-input bg-white px-4 text-sm text-ink focus-visible:border-brand"
+            >
+              {kinds.map((option) => (
+                <option key={option} value={option}>
+                  {enquiryTypeLabel(option)}
+                </option>
+              ))}
+            </select>
+            <FieldError id="enquiryType-error" message={errorFor("enquiryType")} />
+          </div>
+        )}
 
         <div className="grid gap-2">
           <Label htmlFor="fullName">Full name</Label>
@@ -199,7 +216,7 @@ export function EnquiryForm({
         <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" disabled={isPending} size="lg">
             {isPending ? <Loader2 aria-hidden="true" className="size-4 animate-spin" /> : null}
-            {isPending ? "Sending…" : "Send message"}
+            {isPending ? "Sending…" : submitLabel}
           </Button>
           <p className="text-xs text-ink-muted">We never share your details with third parties.</p>
         </div>

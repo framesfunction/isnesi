@@ -11,9 +11,19 @@ import { dbErrorMessage } from "@/lib/admin/db-error";
 import { assertPermission } from "@/lib/auth/guards";
 import { getPublicEnv, isSupabaseConfigured } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
-import { deleteMediaSchema, updateMediaSchema, uploadMediaSchema } from "@/lib/validation/cms";
+import {
+  deleteMediaSchema,
+  isClearedRightsStatus,
+  updateMediaSchema,
+  uploadMediaSchema,
+} from "@/lib/validation/cms";
 import { fieldErrors } from "@/lib/validation/form";
-import { buildObjectPath, MEDIA_PUBLIC_BUCKET, publicObjectUrl } from "@/features/media/helpers";
+import {
+  buildObjectPath,
+  MEDIA_PUBLIC_BUCKET,
+  MEDIA_STAGING_BUCKET,
+  publicObjectUrl,
+} from "@/features/media/helpers";
 
 export type PickerMediaAsset = {
   id: string;
@@ -51,9 +61,13 @@ function parseCropPair(x: FormDataEntryValue | null, y: FormDataEntryValue | nul
  *
  * Permission model: every action re-checks `media.manage` (hiding a button is
  * not a security control), and the Storage + table policies independently
- * enforce the same permission. Uploads are written to the public bucket only
- * after Zod confirms the mime type and size, so the bucket never receives a
- * file the library cannot represent.
+ * enforce the same permission. Uploads are written only after Zod confirms the
+ * mime type and size.
+ *
+ * Rights model: assets whose rights are not cleared go to the private
+ * `media-staging` bucket. They are moved to `public-media` only when an editor
+ * records a cleared rights status, so a pending or restricted file is never
+ * anonymously readable.
  */
 
 /* --------------------------------- Upload ---------------------------------- */
@@ -84,6 +98,9 @@ export async function uploadMediaAction(
 
   const supabase = await createClient();
   const objectPath = buildObjectPath(file.name, file.type, randomUUID());
+  const targetBucket = isClearedRightsStatus(input.rightsStatus)
+    ? MEDIA_PUBLIC_BUCKET
+    : MEDIA_STAGING_BUCKET;
 
   // Extract image dimensions so the library always knows the asset's size and
   // editors can crop or place it responsively. Non-images and unreadable files
@@ -102,7 +119,7 @@ export async function uploadMediaAction(
   }
 
   const { error: uploadError } = await supabase.storage
-    .from(MEDIA_PUBLIC_BUCKET)
+    .from(targetBucket)
     .upload(objectPath, file, { contentType: file.type, upsert: false });
 
   if (uploadError) {
@@ -113,7 +130,7 @@ export async function uploadMediaAction(
   const { data: asset, error: insertError } = await supabase
     .from("media_assets")
     .insert({
-      bucket_id: MEDIA_PUBLIC_BUCKET,
+      bucket_id: targetBucket,
       object_path: objectPath,
       file_name: file.name,
       mime_type: file.type,
@@ -133,14 +150,17 @@ export async function uploadMediaAction(
 
   if (insertError || !asset) {
     // Never leave an orphaned object behind: storage must not drift from metadata.
-    await supabase.storage.from(MEDIA_PUBLIC_BUCKET).remove([objectPath]);
+    await supabase.storage.from(targetBucket).remove([objectPath]);
     return dbErrorMessage(insertError ?? {}, "media metadata create");
   }
 
   revalidatePath("/admin/media");
-  return actionOk("Media uploaded. Confirm the rights status before it is used publicly.", {
-    mediaId: asset.id,
-  });
+  return actionOk(
+    targetBucket === MEDIA_STAGING_BUCKET
+      ? "Media uploaded to private staging. Record cleared rights before it can be used publicly."
+      : "Media uploaded. Confirm the rights status before it is used publicly.",
+    { mediaId: asset.id },
+  );
 }
 
 /* --------------------------------- Update ---------------------------------- */
@@ -170,6 +190,48 @@ export async function updateMediaAction(_state: unknown, formData: FormData): Pr
   const input = parsed.data;
 
   const supabase = await createClient();
+
+  const { data: current, error: readError } = await supabase
+    .from("media_assets")
+    .select("bucket_id, object_path, mime_type")
+    .eq("id", input.mediaId)
+    .maybeSingle();
+  if (readError) return dbErrorMessage(readError, "media update read");
+  if (!current) return actionForbidden();
+
+  // The upload schema already requires alt text for images; keep that rule on
+  // edit too, otherwise an editor can silently remove it and break the public
+  // page for screen-reader users.
+  if (
+    typeof current.mime_type === "string" &&
+    current.mime_type.startsWith("image/") &&
+    !input.altText
+  ) {
+    return actionError("Please describe the image before saving.", {
+      altText: "Describe the image so screen-reader users can understand it.",
+    });
+  }
+
+  const originalBucket = current.bucket_id as string;
+  const objectPath = current.object_path as string;
+  const targetBucket = isClearedRightsStatus(input.rightsStatus)
+    ? MEDIA_PUBLIC_BUCKET
+    : MEDIA_STAGING_BUCKET;
+
+  // Rights changes move the bytes between the private staging bucket and the
+  // public bucket. The database row is only updated after the move succeeds.
+  if (originalBucket !== targetBucket) {
+    const { error: moveError } = await supabase.storage
+      .from(originalBucket)
+      .move(objectPath, objectPath, { destinationBucket: targetBucket });
+    if (moveError) {
+      console.warn("[isnesi] media rights move failed", { message: moveError.message });
+      return actionError(
+        "The asset could not be moved between private and public storage. Nothing was changed.",
+      );
+    }
+  }
+
   const updateValues = {
     alt_text: input.altText,
     caption: input.caption,
@@ -178,17 +240,30 @@ export async function updateMediaAction(_state: unknown, formData: FormData): Pr
     rights_reference: input.rightsReference,
     consent_reference: input.consentReference,
     crop: input.crop,
+    bucket_id: targetBucket,
   };
   const { error } = await supabase
     .from("media_assets")
     .update(updateValues as object)
     .eq("id", input.mediaId);
 
-  if (error) return dbErrorMessage(error, "media update");
+  if (error) {
+    // Put the object back so storage and metadata cannot disagree.
+    if (originalBucket !== targetBucket) {
+      await supabase.storage
+        .from(targetBucket)
+        .move(objectPath, objectPath, { destinationBucket: originalBucket });
+    }
+    return dbErrorMessage(error, "media update");
+  }
 
   revalidatePath("/admin/media");
   revalidatePath(`/admin/media/${input.mediaId}`);
-  return actionOk("Media details saved.");
+  return actionOk(
+    targetBucket === MEDIA_PUBLIC_BUCKET
+      ? "Media details saved. The asset is now in the public library."
+      : "Media details saved. The asset stays in private staging until its rights are cleared.",
+  );
 }
 
 /* --------------------------------- Delete ---------------------------------- */

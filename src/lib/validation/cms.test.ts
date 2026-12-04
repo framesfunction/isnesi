@@ -97,6 +97,21 @@ describe("pageSectionSchema (homepage sections)", () => {
     expect(result.success).toBe(true);
   });
 
+  it("accepts the reduced donate section (copy only)", () => {
+    const result = pageSectionSchema.safeParse(base({
+      kind: "donate",
+      sectionKey: "donate",
+      eyebrow: "Support our work",
+      heading: "Every contribution helps open a door.",
+      intro: "Donations strengthen inclusive learning.",
+      paymentNote: "Choose an amount on the giving page.",
+      continueLabel: "Continue to donate",
+      asideTitle: "Your kindness can make room for possibility.",
+      asideBody: "Every gift is recorded with a public reference and receipted.",
+    }));
+    expect(result.success).toBe(true);
+  });
+
   it("rejects a section with no kind", () => {
     const result = pageSectionSchema.safeParse({ ...base(), kind: undefined as unknown as string });
     expect(result.success).toBe(false);

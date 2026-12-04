@@ -124,7 +124,7 @@ begin
   values (
     home_id, 'about', 'about', 3, true,
     jsonb_build_object(
-      'eyebrow', 'Hello, we\'re ISNESI!',
+      'eyebrow', 'Hello, we''re ISNESI!',
       'heading', 'A world where every child has room to grow.',
       'intro', 'ISNESI (Inclusive Special Needs Education & Social Innovation) works with children, families, educators and communities to build a more inclusive society. We focus on strengths, remove barriers and make participation possible.',
       'visionTitle', 'Our vision',
@@ -198,9 +198,9 @@ begin
     home_id, 'kids', 'kids', 6, true,
     jsonb_build_object(
       'eyebrow', 'A little space for big imaginations',
-      'heading', 'Welcome to the Kids\' Corner!',
+      'heading', 'Welcome to the Kids'' Corner!',
       'intro', 'A cheerful space for children to explore stories, creative activities, learning games and ideas about friendship, kindness and inclusion.',
-      'ctaLabel', 'Kids\' Corner coming soon ✨',
+      'ctaLabel', 'Kids'' Corner coming soon ✨',
       'ctaHref', '#contact'
     )
   )
@@ -220,7 +220,7 @@ begin
       'intro', 'Celebrate the creativity, determination and achievements of children, families and educators.',
       'items', jsonb_build_array(
         jsonb_build_object('pill','In the classroom','title','Learning is better when we learn together','body','Discover simple ways educators can help every learner take part.','linkLabel','Read the story →','linkHref','#contact','image',null,'altText','Teacher helping children learn together'),
-        jsonb_build_object('pill',"Children's voices",'title','Every voice deserves to be heard','body','Listening to children helps us build support around what matters to them.','linkLabel','Read the story →','linkHref','#contact','image',null,'altText','Young child smiling outdoors'),
+        jsonb_build_object('pill','Children''s voices','title','Every voice deserves to be heard','body','Listening to children helps us build support around what matters to them.','linkLabel','Read the story →','linkHref','#contact','image',null,'altText','Young child smiling outdoors'),
         jsonb_build_object('pill','Community','title','Growing stronger, side by side','body','Families and communities are powerful partners in inclusion.','linkLabel','Read the story →','linkHref','#contact','image',null,'altText','Children spending time together outdoors')
       )
     )
@@ -236,7 +236,7 @@ begin
   values (
     home_id, 'news', 'news', 8, true,
     jsonb_build_object(
-      'eyebrow', "What's happening",
+      'eyebrow', 'What''s happening',
       'heading', 'News, notes & happy updates.',
       'intro', 'Find programme news, upcoming activities, opportunities and announcements from ISNESI.',
       'ctaLabel', 'Ask us for updates →',
@@ -340,8 +340,8 @@ begin
     home_id, 'contact', 'contact', 13, true,
     jsonb_build_object(
       'eyebrow', 'Say hello',
-      'heading', "Let's make inclusion happen together.",
-      'intro', 'Have a question, an idea or a way to work together? We\'d love to hear from you.',
+      'heading', 'Let''s make inclusion happen together.',
+      'intro', 'Have a question, an idea or a way to work together? We''d love to hear from you.',
       'emailLabel', 'Email',
       'emailValue', 'hello@isnesi.org',
       'emailHref', 'mailto:hello@isnesi.org',
@@ -405,7 +405,7 @@ values (
   'footer',
   jsonb_build_object(
     'tagline', 'We Leave No Child Behind.',
-    'text', 'We Leave No Child Behind.\nDisability is part of human diversity.',
+    'text', E'We Leave No Child Behind.\nDisability is part of human diversity.',
     'copyrightHolder', 'ISNESI',
     'social', jsonb_build_array(
       jsonb_build_object('platform','Facebook','url','#'),

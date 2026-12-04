@@ -16,9 +16,20 @@ export type ContactConfig = {
   socials: Array<{ platform: string; url: string }>;
 };
 
+/** True for empty values and the "[OFFICIAL NUMBER]" style seed placeholders. */
+function isPlaceholder(value: string | null | undefined): boolean {
+  if (!value || value.trim().length === 0) return true;
+  return /\[|OFFICIAL NUMBER|Add verified/i.test(value);
+}
+
 /** Contact section (id="contact" in the reference). */
 export function Contact({ config }: { config: ContactConfig }) {
-  const socials = config.socials ?? [];
+  const socials = (config.socials ?? []).filter(
+    (social) =>
+      typeof social?.url === "string" &&
+      social.url.trim() !== "" &&
+      social.url.trim() !== "#",
+  );
   return (
     <section className="contact" id="contact">
       <div className="wrap contact-grid">
@@ -43,23 +54,24 @@ export function Contact({ config }: { config: ContactConfig }) {
               )}
             </p>
           ) : null}
-          {config.locationLabel ? (
+          {config.locationLabel && !isPlaceholder(config.locationValue) ? (
             <p>
               <strong>{config.locationLabel}</strong><br />
               {config.locationValue}
             </p>
           ) : null}
-          {config.phoneLabel ? (
+          {config.phoneLabel &&
+          (!isPlaceholder(config.phoneValue) || !isPlaceholder(config.phoneHref)) ? (
             <p>
               <strong>{config.phoneLabel}</strong><br />
-              {config.phoneHref ? (
+              {config.phoneHref && !isPlaceholder(config.phoneHref) ? (
                 <a href={config.phoneHref}>{config.phoneValue}</a>
               ) : (
                 config.phoneValue
               )}
             </p>
           ) : null}
-          {config.socialLabel ? (
+          {config.socialLabel && socials.length > 0 ? (
             <p>
               <strong>{config.socialLabel}</strong><br />
               {socials.map((social, index) => (

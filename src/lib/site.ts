@@ -30,6 +30,16 @@ export const publicNavigation: PublicNavItem[] = [
   { label: "Contact", href: "/contact", description: "Talk to the ISNESI team" },
 ];
 
+/**
+ * The subset of public navigation shown in the header. Kept short so the bar
+ * fits at the `lg` breakpoint; the footer links to the remaining pages.
+ */
+export const headerNavigation: PublicNavItem[] = publicNavigation.filter((item) =>
+  ["/about", "/programmes", "/impact", "/stories", "/get-involved", "/contact"].includes(
+    item.href,
+  ),
+);
+
 export const primaryCallsToAction = {
   donate: { label: "Donate", href: "/donate" },
   signIn: { label: "Staff sign in", href: "/login" },

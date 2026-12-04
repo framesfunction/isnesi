@@ -19,14 +19,14 @@ editable); `type` = zod content type.
 | OG image | `seo.ogImage` | media ref | (hero photo fallback) | yes |
 | Theme color | `theme.color` | color | #1B3FA0 | no (design token) |
 | Favicon / brand mark | `brand.logo` | media ref | `Logo%203.png` | yes |
-| Nav links | `nav.links[]` | ordered list of {label, href} | About → #about; Our Work → #work; Impact → #impact; Stories → #stories; News → #news; Get Involved → #involved; Contact → #contact | yes (label/href; order fixed in code) |
+| Nav links | `nav.links[]` | ordered list of {label, href} | About → /about; Our Work → /programmes; Impact → /impact; Stories → /stories; Get Involved → /get-involved; Contact → /contact | yes (label/href; order fixed in code) |
 | Footer text | `footer.text` | rich text | "We Leave No Child Behind.\nDisability is part of human diversity." | yes |
 | Footer columns | `footer.columns[]` | list of {heading, links[]} | Discover / Get involved / More (see §Footer) | yes (links) |
-| Social links | `footer.social[]` | list of {platform, url} | Facebook #, Instagram #, LinkedIn # | yes |
+| Social links | `footer.social[]` | list of {platform, url} | none until real accounts are published | yes |
 | Contact email | `contact.email` | text | hello@isnesi.org | yes |
-| Contact location | `contact.location` | text | "Cameroon · Add verified office address" | yes |
-| Contact phone | `contact.phone` | text | "+237 [OFFICIAL NUMBER]" | yes |
-| WhatsApp link | `contact.whatsapp` | url | https://wa.me/237000000000 | yes |
+| Contact location | `contact.location` | text | "Cameroon" | yes |
+| Contact phone | `contact.phone` | text | empty until an official number is published | yes |
+| WhatsApp link | `contact.whatsapp` | url | empty until an official number is published | yes |
 | Copyright year | `footer.copyright` | text | "© {{year}} ISNESI. All rights reserved." | year auto; holder text fixed |
 
 ---
@@ -130,11 +130,12 @@ editable); `type` = zod content type.
 | eyebrow | text | "Join the ISNESI family" | yes |
 | heading | text | "There are so many ways to help." | yes |
 | intro | text | "Share your time, explore a partnership or connect a child and family with support." | yes |
-| referral note | text | "For child referrals, provide only the minimum information needed for our team to make a safe first contact. Do not include medical records or sensitive details in this demo form." | yes |
-| form tabs[] | list of {label, kind} | Volunteer / Partner / Refer a child | yes (labels) |
-| form field label (details) | text | "How would you like to volunteer?" | yes |
-| submit label | text | "Send enquiry →" | yes |
-| form disclaimer | text | "Demo only: information stays in this browser session and is not sent to ISNESI. Connect a secure backend before launch." | yes |
+| referral note | text | "For child referrals, provide only the minimum information needed for our team to make a safe first contact. Do not include medical records or sensitive details." | yes |
+| form tabs[] | list of labels | Volunteer / Partner / Refer a child | yes (labels only; each label maps to an enquiry type) |
+| submit label | text | "Send enquiry" | yes |
+
+Submissions use the same server action and enquiry queue as the contact page.
+The tab strip only selects the enquiry type; it does not change where data is sent.
 
 ## Section 10 — Donate (`id="donate"`)
 
@@ -143,15 +144,13 @@ editable); `type` = zod content type.
 | eyebrow | text | "Make a gift" | yes |
 | heading | text | "Help every child shine." | yes |
 | intro | text | "Choose a contribution to support inclusive education and community-led action." | yes |
-| frequency options[] | list | One-time / Monthly | yes (labels) |
-| amount options[] | list of {label} | 2,500 / 5,000 / 10,000 / 25,000 | yes (labels) |
-| custom amount label | text | "Custom amount (XAF)" | yes |
-| payment method options[] | list | Mobile Money / Card / Bank transfer | yes (labels) |
-| payment note | text | "Mobile Money selected. Secure payment instructions will appear once a provider is connected." | yes |
-| continue label | text | "Continue to donate ♥" | yes |
-| donate disclaimer | text | "No payment is processed in this prototype. Never enter a PIN or card details here." | yes |
+| continue label | text | "Continue to donate" | yes |
+| note under the button | text | "Choose an amount and payment method on the giving page. A payment is only confirmed by a verified provider, never by a redirect." | yes |
 | aside title | text | "Your kindness can make room for possibility." | yes |
-| aside body | text | "Before launch, ISNESI should publish verified payment details, donation receipts policy, audited financial reports and a clear privacy notice.\nThank you for standing with children and families." | yes |
+| aside body | text | "Every gift is recorded with a public reference and receipted. To give by bank transfer, or to arrange a recurring gift, contact the team." | yes |
+
+This section is a summary only. Amount, frequency and payment method are chosen
+on `/donate`, where online giving is shown only when it is actually available.
 
 ## Section 11 — Partners
 
@@ -184,11 +183,11 @@ editable); `type` = zod content type.
 | contact email label | text | "Email" | yes |
 | contact email value | text/link | hello@isnesi.org | yes |
 | contact location label | text | "Location" | yes |
-| contact location value | text | "Cameroon · Add verified office address" | yes |
+| contact location value | text | "Cameroon" | yes |
 | contact phone label | text | "Phone / WhatsApp" | yes |
-| contact phone value | text | "+237 [OFFICIAL NUMBER]" | yes |
+| contact phone value | text | empty until an official number is published | yes |
 | social label | text | "Follow along" | yes |
-| social links[] | list of {platform, url} | Facebook # · Instagram # · LinkedIn # | yes |
+| social links[] | list of {platform, url} | none until real accounts are published | yes |
 
 ## Footer
 

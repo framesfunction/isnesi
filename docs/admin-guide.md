@@ -113,11 +113,14 @@ Example `nav` value:
 
 ```json
 [
-  { "label": "About", "href": "#about" },
-  { "label": "Our work", "href": "#work" },
-  { "label": "Stories", "href": "#stories" }
+  { "label": "About", "href": "/about" },
+  { "label": "Our work", "href": "/programmes" },
+  { "label": "Stories", "href": "/stories" }
 ]
 ```
+
+Use real routes. Older `#about`-style anchors are still accepted and are mapped
+to the matching page at read time, but a route works from every page.
 
 Example `footer` value:
 
@@ -128,7 +131,7 @@ Example `footer` value:
   "columns": [
     {
       "heading": "Discover",
-      "links": [{ "label": "About us", "href": "#about" }]
+      "links": [{ "label": "About us", "href": "/about" }]
     }
   ],
   "social": [{ "platform": "Facebook", "url": "https://facebook.com/…" }],

@@ -324,7 +324,6 @@ export const pageSectionSchema = z
       referralNote: optionalText,
       tabs: jsonArray(z.array(z.string().trim().min(1)).min(1).max(6).default(["Volunteer", "Partner", "Refer a child"])),
       submitLabel: optionalText,
-      disclaimer: optionalText,
       sortOrder: z.coerce.number().int().min(0).max(999),
       isEnabled: z.boolean(),
     }),
@@ -336,13 +335,8 @@ export const pageSectionSchema = z
       eyebrow: optionalText,
       heading: optionalText,
       intro: optionalText,
-      frequencies: jsonArray(z.array(z.string().trim().min(1)).min(1).max(6).default(["One-time", "Monthly"])),
-      amounts: jsonArray(z.array(z.string().trim().min(1)).min(1).max(8).default(["2,500", "5,000", "10,000", "25,000"])),
-      customLabel: optionalText,
-      methods: jsonArray(z.array(z.string().trim().min(1)).min(1).max(6).default(["Mobile Money", "Card", "Bank transfer"])),
       paymentNote: optionalText,
       continueLabel: optionalText,
-      disclaimer: optionalText,
       asideTitle: optionalText,
       asideBody: optionalText,
       sortOrder: z.coerce.number().int().min(0).max(999),
@@ -499,6 +493,7 @@ export const contentWorkflowSchema = z.object({
 
 export const MEDIA_BUCKETS = {
   public: "public-media",
+  staging: "media-staging",
 } as const;
 
 export const MEDIA_ALLOWED_MIME = [
@@ -511,6 +506,7 @@ export const MEDIA_ALLOWED_MIME = [
   "video/webm",
 ] as const;
 
+/** Mirrors the Storage bucket limits (migration 202611060001). */
 export const MAX_MEDIA_BYTES = 50 * 1024 * 1024;
 
 const RIGHTS_STATUSES = [
@@ -522,25 +518,48 @@ const RIGHTS_STATUSES = [
   "expired",
 ] as const;
 
-export const uploadMediaSchema = z.object({
-  file: z
-    .instanceof(File, { message: "Choose a file." })
-    .refine((file) => file.size > 0, "The file is empty.")
-    .refine(
-      (file) => file.size <= MAX_MEDIA_BYTES,
-      "Files must be 10 MB or smaller in the public library.",
-    )
-    .refine(
-      (file) => (MEDIA_ALLOWED_MIME as readonly string[]).includes(file.type),
-      "Only JPEG, PNG, WebP, AVIF and PDF files are allowed.",
-    ),
-  altText: optionalText,
-  caption: optionalText,
-  credit: optionalText,
-  rightsStatus: z.enum(RIGHTS_STATUSES),
-  rightsReference: optionalText,
-  consentReference: optionalText,
-});
+/** Rights values that allow an asset to live in the public bucket. */
+export const CLEARED_RIGHTS_STATUSES = [
+  "owned",
+  "licensed",
+  "permission_recorded",
+] as const;
+
+export function isClearedRightsStatus(status: string): boolean {
+  return (CLEARED_RIGHTS_STATUSES as readonly string[]).includes(status);
+}
+
+export const uploadMediaSchema = z
+  .object({
+    file: z
+      .instanceof(File, { message: "Choose a file." })
+      .refine((file) => file.size > 0, "The file is empty.")
+      .refine(
+        (file) => file.size <= MAX_MEDIA_BYTES,
+        "Files must be 50 MB or smaller.",
+      )
+      .refine(
+        (file) => (MEDIA_ALLOWED_MIME as readonly string[]).includes(file.type),
+        "Only JPEG, PNG, WebP, AVIF, MP4, WebM and PDF files are allowed.",
+      ),
+    altText: optionalText,
+    caption: optionalText,
+    credit: optionalText,
+    rightsStatus: z.enum(RIGHTS_STATUSES),
+    rightsReference: optionalText,
+    consentReference: optionalText,
+  })
+  .superRefine((input, ctx) => {
+    // Alt text is mandatory for images, which are the only media type rendered
+    // on public pages. PDFs and video are linked, so they do not need it.
+    if (input.file.type.startsWith("image/") && !input.altText) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["altText"],
+        message: "Describe the image so screen-reader users can understand it.",
+      });
+    }
+  });
 
 export const updateMediaSchema = z.object({
   mediaId: z.string().uuid(),
