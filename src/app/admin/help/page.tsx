@@ -54,8 +54,14 @@ const GROUP_WEBSITE: GuideGroup[] = [
     title: "Website content",
     items: [
       {
+        name: "Homepage editor",
+        what: "The sections that make up the homepage: hero, stats, about, programmes, impact, stories, news, get involved, donate, partners, contact and more.",
+        when: "When you need to update the main landing page, add new sections, change media, or reorder content.",
+        href: "/admin/homepage",
+      },
+      {
         name: "Pages & sections",
-        what: "The pages that make up your website, such as About and Contact, plus any page you add yourself.",
+        what: "The pages that make up your website, such as About and Contact, plus any page you add yourself. Each page is made of sections.",
         when: "When the text on a page needs to change, or you genuinely need a brand-new page.",
         href: "/admin/pages",
       },
@@ -455,6 +461,46 @@ export default async function AdminHelpPage() {
                 <dd className="text-coral-strong">Permanent. This cannot be undone.</dd>
               </div>
             </dl>
+          </CardContent>
+        </Card>
+
+        <Card className="border border-line">
+          <CardHeader>
+            <CardTitle className="font-display text-base font-extrabold text-brand">
+              Editing the homepage
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4 text-sm text-ink-muted">
+            <HelpCallout title="The homepage is made of sections">
+              Go to <Link href="/admin/homepage" className="font-bold text-brand hover:underline">/admin/homepage</Link> to see all sections that appear on your website's homepage. Each section can be edited, reordered, or toggled on/off.
+            </HelpCallout>
+            <div>
+              <p className="font-bold text-ink">To edit a section</p>
+              <ol className="mt-2 list-decimal space-y-1 pl-5">
+                <li>Click the section name to open its editor.</li>
+                <li>Change text, upload media, or reorder buttons.</li>
+                <li>Click Save section when done.</li>
+                <li>Preview the change on the public site.</li>
+              </ol>
+            </div>
+            <div>
+              <p className="font-bold text-ink">To add a new section</p>
+              <ol className="mt-2 list-decimal space-y-1 pl-5">
+                <li>From the homepage list, click &quot;Go to page settings&quot; link.</li>
+                <li>Sections can also be added from /admin/pages by clicking &quot;Add a section&quot;.</li>
+                <li>Pick the section type and fill in the fields.</li>
+                <li>Choose an order number and save.</li>
+              </ol>
+            </div>
+            <div>
+              <p className="font-bold text-ink">Media in sections</p>
+              <ul className="mt-2 list-disc space-y-1 pl-5">
+                <li><strong>Hero section:</strong> Has a large image with alt text. Use the media picker.</li>
+                <li><strong>About section:</strong> Has an illustration image. Use the media picker or leave blank for the default SVG.</li>
+                <li><strong>Stories section:</strong> Each story can have its own image. Click &quot;Choose story image&quot; for each item.</li>
+                <li><strong>Partners section:</strong> Each partner can have a logo. Click &quot;Choose partner logo&quot; for each.</li>
+              </ul>
+            </div>
           </CardContent>
         </Card>
 

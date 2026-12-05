@@ -450,12 +450,25 @@ export default async function AdminPageEditorPage({
 
               <div className="grid gap-4 sm:grid-cols-3">
                 <label className={FIELD_LABELS}>
-                  <span>Type</span>
+                  <span>Section type</span>
                   <select
                     name="kind"
-                    defaultValue="text"
+                    defaultValue="hero"
                     className={INPUT_CLASS}
                   >
+                    <option value="hero">hero</option>
+                    <option value="stats">stats</option>
+                    <option value="about">about</option>
+                    <option value="programs">programs</option>
+                    <option value="impact">impact</option>
+                    <option value="kids">kids</option>
+                    <option value="stories">stories</option>
+                    <option value="news">news</option>
+                    <option value="getin">getin</option>
+                    <option value="donate">donate</option>
+                    <option value="partners">partners</option>
+                    <option value="newsletter">newsletter</option>
+                    <option value="contact">contact</option>
                     <option value="text">text</option>
                     <option value="blocks">blocks</option>
                   </select>
@@ -466,7 +479,7 @@ export default async function AdminPageEditorPage({
                     type="text"
                     name="sectionKey"
                     required
-                    placeholder="e.g. opening"
+                    placeholder="e.g. hero"
                     className={INPUT_CLASS}
                   />
                 </label>

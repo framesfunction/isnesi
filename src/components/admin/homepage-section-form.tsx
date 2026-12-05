@@ -37,22 +37,6 @@ export function SectionEditForm({
         <input type="hidden" name="kind" value={section.sectionType} />
         <input type="hidden" name="pageId" value={pageId} />
         <input type="hidden" name="sectionId" value={section.id} />
-        <input
-          type="hidden"
-          name="sectionKey"
-          defaultValue={section.sectionKey}
-        />
-        <input
-          type="number"
-          name="sortOrder"
-          defaultValue={section.sortOrder}
-        />
-        <input
-          type="checkbox"
-          name="isEnabled"
-          defaultChecked={section.isEnabled}
-          value="on"
-        />
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 mb-6">
           <div className="lg:col-span-2">
@@ -103,7 +87,15 @@ export function SectionEditForm({
             />
           )}
           {section.sectionType === "stats" && <StatsFields config={initialConfig} />}
-          {section.sectionType === "about" && <AboutFields config={initialConfig} />}
+          {section.sectionType === "about" && (
+            <AboutFields
+              config={initialConfig}
+              openMediaPicker={() => {
+                setMediaPickerOpen(true);
+              }}
+              selectedMediaId={selectedMediaId}
+            />
+          )}
           {section.sectionType === "programs" && <ProgramsFields config={initialConfig} />}
           {section.sectionType === "impact" && <ImpactFields config={initialConfig} />}
           {section.sectionType === "kids" && <KidsFields config={initialConfig} />}
@@ -118,13 +110,6 @@ export function SectionEditForm({
           {section.sectionType === "blocks" && <BlocksFields config={initialConfig} />}
         </div>
 
-        <div className="mt-8 flex gap-3">
-          <button
-            className="rounded-xl bg-brand px-4 py-2 text-sm font-bold text-white shadow-[0_4px_0_#10296e] hover:shadow-[0_6px_0_#10296e] hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2"
-          >
-            Save section
-          </button>
-        </div>
       </ActionForm>
 
       {mediaPickerOpen && (
@@ -158,7 +143,50 @@ function cfg(key: string, config: Record<string, unknown>): string {
 
 function cfgJson(key: string, config: Record<string, unknown>): string {
   const v = config[key];
-  return typeof v === "string" ? v : "[]";
+  // Stored configs are JSONB, so structured fields come back as arrays/objects.
+  // Show them as editable JSON instead of falling back to "[]" and silently
+  // wiping the existing value on the next save.
+  if (typeof v === "string") return v;
+  if (v === undefined || v === null) return "[]";
+  try {
+    return JSON.stringify(v, null, 2);
+  } catch {
+    return "[]";
+  }
+}
+
+function strValue(value: unknown): string {
+  return typeof value === "string" ? value : "";
+}
+
+/** Read a JSON array field, tolerating legacy string-encoded configs. */
+function parseItems(
+  config: Record<string, unknown>,
+  key: string,
+): Record<string, unknown>[] {
+  let parsed: unknown = config[key];
+  if (typeof parsed === "string") {
+    try {
+      parsed = JSON.parse(parsed);
+    } catch {
+      parsed = [];
+    }
+  }
+  if (!Array.isArray(parsed)) return [];
+  return parsed.filter(
+    (item): item is Record<string, unknown> =>
+      item !== null && typeof item === "object" && !Array.isArray(item),
+  );
+}
+
+const inputClass =
+  "rounded-xl border border-line bg-white px-3 py-2 text-sm text-ink w-full";
+
+const fieldsetClass =
+  "space-y-3 rounded-2xl border border-line bg-cream/40 p-4";
+
+function addItemButtonClass() {
+  return "rounded-xl border border-dashed border-brand bg-white px-3 py-2 text-sm font-bold text-brand hover:bg-brand-soft transition-colors";
 }
 
 function HeroFields({ config, openMediaPicker, selectedMediaId }: FieldProps) {
@@ -210,7 +238,7 @@ function HeroFields({ config, openMediaPicker, selectedMediaId }: FieldProps) {
         />
       </div>
       <div>
-        <label className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={openMediaPicker}
@@ -218,18 +246,29 @@ function HeroFields({ config, openMediaPicker, selectedMediaId }: FieldProps) {
           >
             Choose hero image
           </button>
-          {selectedMediaId && (
+          {selectedMediaId ? (
             <span className="text-xs font-bold text-ink-muted">
-              {cfg("altText", config) ?? selectedMediaId}
+              {cfg("altText", config) || "Image selected"}
             </span>
-          )}
-        </label>
+          ) : null}
+        </div>
         <input
           type="hidden"
           name="mediaId"
-          value={selectedMediaId ?? cfg("mediaId", config)}
+          value={selectedMediaId || cfg("mediaId", config)}
         />
-        <input type="hidden" name="altText" defaultValue={cfg("altText", config)} />
+        <label className="mt-2 block">
+          <span className="mb-1 block text-xs font-bold uppercase tracking-wider text-ink-muted">
+            Alt text
+          </span>
+          <input
+            type="text"
+            name="altText"
+            defaultValue={cfg("altText", config)}
+            placeholder="Describe the image for screen-reader users"
+            className="rounded-xl border border-line bg-white px-3 py-2 text-sm text-ink w-full"
+          />
+        </label>
       </div>
       <div className="space-y-2">
         <label className="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1">
@@ -332,7 +371,7 @@ function StatsFields({ config }: FieldProps) {
   );
 }
 
-function AboutFields({ config }: FieldProps) {
+function AboutFields({ config, openMediaPicker, selectedMediaId }: FieldProps) {
   return (
     <div className="space-y-4">
       <div>
@@ -410,6 +449,37 @@ function AboutFields({ config }: FieldProps) {
           defaultValue={cfg("missionBody", config)}
           rows={3}
           className="rounded-xl border border-line bg-white px-3 py-2 text-sm text-ink w-full"
+        />
+      </div>
+      <div>
+        <label className="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1">
+          Illustration image
+        </label>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={openMediaPicker}
+            className="rounded-xl border border-line bg-white px-3 py-2 text-sm font-semibold text-ink hover:border-brand transition-colors"
+          >
+            Choose about image
+          </button>
+          <span className="text-xs font-bold text-ink-muted">
+            {selectedMediaId
+              ? "Image selected"
+              : "Using the built-in illustration"}
+          </span>
+        </div>
+        <input
+          type="hidden"
+          name="mediaId"
+          value={selectedMediaId || cfg("mediaId", config)}
+        />
+        <input
+          type="text"
+          name="altText"
+          defaultValue={cfg("altText", config)}
+          placeholder="Describe the image for screen-reader users"
+          className="mt-2 rounded-xl border border-line bg-white px-3 py-2 text-sm text-ink w-full"
         />
       </div>
     </div>
@@ -615,9 +685,64 @@ function KidsFields({ config }: FieldProps) {
   );
 }
 
+type StoryFormItem = {
+  pill: string;
+  title: string;
+  body: string;
+  linkLabel: string;
+  linkHref: string;
+  image: string;
+  altText: string;
+};
+
+function emptyStory(): StoryFormItem {
+  return {
+    pill: "",
+    title: "",
+    body: "",
+    linkLabel: "Read the story →",
+    linkHref: "/stories",
+    image: "",
+    altText: "",
+  };
+}
+
 function StoriesFields({ config }: FieldProps) {
+  const [items, setItems] = useState<StoryFormItem[]>(() => {
+    const parsed = parseItems(config, "items");
+    return (parsed.length > 0 ? parsed : [{}]).map((item) => ({
+      pill: strValue(item.pill),
+      title: strValue(item.title),
+      body: strValue(item.body),
+      linkLabel: strValue(item.linkLabel) || "Read the story →",
+      linkHref: strValue(item.linkHref) || "/stories",
+      image: strValue(item.image),
+      altText: strValue(item.altText),
+    }));
+  });
+  const [pickerIndex, setPickerIndex] = useState<number | null>(null);
+
+  const update = (index: number, patch: Partial<StoryFormItem>) => {
+    setItems((prev) =>
+      prev.map((item, itemIndex) =>
+        itemIndex === index ? { ...item, ...patch } : item,
+      ),
+    );
+  };
+
+  const serialized = items.map((item) => ({
+    pill: item.pill,
+    title: item.title,
+    body: item.body,
+    linkLabel: item.linkLabel,
+    linkHref: item.linkHref,
+    image: item.image || null,
+    altText: item.altText || null,
+  }));
+
   return (
     <div className="space-y-4">
+      <input type="hidden" name="items" value={JSON.stringify(serialized)} />
       <div>
         <label className="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1">
           Eyebrow
@@ -626,7 +751,7 @@ function StoriesFields({ config }: FieldProps) {
           type="text"
           name="eyebrow"
           defaultValue={cfg("eyebrow", config)}
-          className="rounded-xl border border-line bg-white px-3 py-2 text-sm text-ink w-full"
+          className={inputClass}
         />
       </div>
       <div>
@@ -637,7 +762,7 @@ function StoriesFields({ config }: FieldProps) {
           type="text"
           name="heading"
           defaultValue={cfg("heading", config)}
-          className="rounded-xl border border-line bg-white px-3 py-2 text-sm text-ink w-full"
+          className={inputClass}
         />
       </div>
       <div>
@@ -648,21 +773,152 @@ function StoriesFields({ config }: FieldProps) {
           name="intro"
           defaultValue={cfg("intro", config)}
           rows={3}
-          className="rounded-xl border border-line bg-white px-3 py-2 text-sm text-ink w-full"
+          className={inputClass}
         />
       </div>
-      <div>
-        <label className="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1">
-          Items (JSON array)
-        </label>
-        <textarea
-          name="items"
-          defaultValue={cfgJson("items", config)}
-          rows={4}
-          className="rounded-xl border border-line bg-white px-3 py-2 text-sm text-ink w-full font-mono"
-        />
-        <p className="text-xs text-ink-muted">{`[{ "pill": "In the classroom", "title": "...", "body": "...", "linkLabel": "Read the story →", "linkHref": "#contact" }]`}</p>
+
+      <div className="space-y-4">
+        <p className="text-xs font-bold uppercase tracking-wider text-ink-muted">
+          Stories
+        </p>
+        {items.map((item, index) => (
+          <fieldset key={index} className={fieldsetClass}>
+            <legend className="px-1 text-xs font-bold uppercase tracking-wider text-ink-muted">
+              Story {index + 1}
+            </legend>
+            <div className="flex justify-end">
+              {items.length > 1 ? (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setItems((prev) =>
+                      prev.filter((_, itemIndex) => itemIndex !== index),
+                    )
+                  }
+                  className="text-xs font-bold text-coral-strong hover:underline"
+                >
+                  Remove
+                </button>
+              ) : null}
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block">
+                <span className="mb-1 block text-xs font-bold uppercase tracking-wider text-ink-muted">
+                  Pill
+                </span>
+                <input
+                  type="text"
+                  value={item.pill}
+                  onChange={(event) => update(index, { pill: event.target.value })}
+                  className={inputClass}
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-xs font-bold uppercase tracking-wider text-ink-muted">
+                  Title
+                </span>
+                <input
+                  type="text"
+                  value={item.title}
+                  onChange={(event) => update(index, { title: event.target.value })}
+                  className={inputClass}
+                />
+              </label>
+            </div>
+            <label className="block">
+              <span className="mb-1 block text-xs font-bold uppercase tracking-wider text-ink-muted">
+                Body
+              </span>
+              <textarea
+                value={item.body}
+                onChange={(event) => update(index, { body: event.target.value })}
+                rows={2}
+                className={inputClass}
+              />
+            </label>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block">
+                <span className="mb-1 block text-xs font-bold uppercase tracking-wider text-ink-muted">
+                  Link label
+                </span>
+                <input
+                  type="text"
+                  value={item.linkLabel}
+                  onChange={(event) =>
+                    update(index, { linkLabel: event.target.value })
+                  }
+                  className={inputClass}
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-xs font-bold uppercase tracking-wider text-ink-muted">
+                  Link href
+                </span>
+                <input
+                  type="text"
+                  value={item.linkHref}
+                  onChange={(event) =>
+                    update(index, { linkHref: event.target.value })
+                  }
+                  className={inputClass}
+                />
+              </label>
+            </div>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPickerIndex(index)}
+                  className="rounded-xl border border-line bg-white px-3 py-2 text-sm font-semibold text-ink hover:border-brand transition-colors"
+                >
+                  Choose story image
+                </button>
+                <span className="text-xs font-bold text-ink-muted">
+                  {item.image
+                    ? "Image selected"
+                    : "No image (a seed fallback is shown)"}
+                </span>
+              </div>
+              <label className="mt-2 block">
+                <span className="mb-1 block text-xs font-bold uppercase tracking-wider text-ink-muted">
+                  Alt text
+                </span>
+                <input
+                  type="text"
+                  value={item.altText}
+                  onChange={(event) =>
+                    update(index, { altText: event.target.value })
+                  }
+                  className={inputClass}
+                />
+              </label>
+            </div>
+          </fieldset>
+        ))}
+        <button
+          type="button"
+          onClick={() => setItems((prev) => [...prev, emptyStory()])}
+          className={addItemButtonClass()}
+        >
+          Add story
+        </button>
       </div>
+
+      {pickerIndex !== null ? (
+        <MediaPicker
+          open
+          onClose={() => setPickerIndex(null)}
+          onSelect={(asset) => {
+            if (!asset.publicUrl) return;
+            const current = items[pickerIndex];
+            update(pickerIndex, {
+              image: asset.id,
+              altText: current?.altText || asset.altText || "",
+            });
+            setPickerIndex(null);
+          }}
+        />
+      ) : null}
     </div>
   );
 }
@@ -802,24 +1058,53 @@ function GetInFields({ config }: FieldProps) {
   );
 }
 
-function DonateFields({ config }: FieldProps) {
+function DonateFields({ config, openProviderPicker }: FieldProps) {
+  const providers = config?.provider ?? [];
+  const providerNames = typeof providers === "string" ? [providers] : providers;
+
   return (
     <div className="space-y-4">
       <p className="rounded-xl bg-cream px-3 py-2 text-xs text-ink-muted">
         This section links to the giving page. Amounts, frequency and payment
         method are chosen there, so they are not edited here.
       </p>
-      <div>
-        <label className="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1">
-          Eyebrow
-        </label>
-        <input
-          type="text"
-          name="eyebrow"
-          defaultValue={cfg("eyebrow", config)}
-          className="rounded-xl border border-line bg-white px-3 py-2 text-sm text-ink w-full"
-        />
-      </div>
+
+      {/* Provider selection */}
+      {providers.length > 0 ? (
+        <div className="mb-4">
+          <label className="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1">
+            Online giving provider
+          </label>
+          <div className="flex flex-wrap gap-2">
+            {providerNames.map((provider, index) => (
+              <span
+                key={index}
+                className="rounded-xl border border-line bg-white px-3 py-2 text-sm font-semibold text-ink"
+              >
+                {provider}
+              </span>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div className="mb-4">
+          <label className="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1">
+            Online giving provider
+          </label>
+          <select
+            name="provider"
+            className="rounded-xl border border-line bg-white px-3 py-2 text-sm text-ink w-full"
+            onChange={(e) => openProviderPicker?.(e.target.value)}
+          >
+            <option value="">Select a provider</option>
+            <option value="stripe">Stripe</option>
+            <option value="mobile_money">Mobile Money (XAF/MTN/Mobile)</option>
+            <option value="bank_transfer">Bank Transfer</option>
+            <option value="cash">Cash Donations</option>
+          </select>
+        </div>
+      )}
+
       <div>
         <label className="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1">
           Heading
@@ -890,9 +1175,44 @@ function DonateFields({ config }: FieldProps) {
   );
 }
 
+type PartnerFormItem = {
+  name: string;
+  logo: string;
+  altText: string;
+};
+
+function emptyPartner(): PartnerFormItem {
+  return { name: "", logo: "", altText: "" };
+}
+
 function PartnersFields({ config }: FieldProps) {
+  const [items, setItems] = useState<PartnerFormItem[]>(() => {
+    const parsed = parseItems(config, "items");
+    return (parsed.length > 0 ? parsed : [{}]).map((item) => ({
+      name: strValue(item.name),
+      logo: strValue(item.logo),
+      altText: strValue(item.altText),
+    }));
+  });
+  const [pickerIndex, setPickerIndex] = useState<number | null>(null);
+
+  const update = (index: number, patch: Partial<PartnerFormItem>) => {
+    setItems((prev) =>
+      prev.map((item, itemIndex) =>
+        itemIndex === index ? { ...item, ...patch } : item,
+      ),
+    );
+  };
+
+  const serialized = items.map((item) => ({
+    name: item.name,
+    logo: item.logo || null,
+    altText: item.altText || null,
+  }));
+
   return (
     <div className="space-y-4">
+      <input type="hidden" name="items" value={JSON.stringify(serialized)} />
       <div>
         <label className="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1">
           Eyebrow
@@ -901,7 +1221,7 @@ function PartnersFields({ config }: FieldProps) {
           type="text"
           name="eyebrow"
           defaultValue={cfg("eyebrow", config)}
-          className="rounded-xl border border-line bg-white px-3 py-2 text-sm text-ink w-full"
+          className={inputClass}
         />
       </div>
       <div>
@@ -912,7 +1232,7 @@ function PartnersFields({ config }: FieldProps) {
           type="text"
           name="heading"
           defaultValue={cfg("heading", config)}
-          className="rounded-xl border border-line bg-white px-3 py-2 text-sm text-ink w-full"
+          className={inputClass}
         />
       </div>
       <div>
@@ -923,21 +1243,100 @@ function PartnersFields({ config }: FieldProps) {
           name="intro"
           defaultValue={cfg("intro", config)}
           rows={3}
-          className="rounded-xl border border-line bg-white px-3 py-2 text-sm text-ink w-full"
+          className={inputClass}
         />
       </div>
-      <div>
-        <label className="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1">
-          Items (JSON array)
-        </label>
-        <textarea
-          name="items"
-          defaultValue={cfgJson("items", config)}
-          rows={4}
-          className="rounded-xl border border-line bg-white px-3 py-2 text-sm text-ink w-full font-mono"
-        />
-        <p className="text-xs text-ink-muted">{`[{ "name": "PARTNER LOGO", "logo": null, "altText": null }]`}</p>
+
+      <div className="space-y-4">
+        <p className="text-xs font-bold uppercase tracking-wider text-ink-muted">
+          Partners
+        </p>
+        {items.map((item, index) => (
+          <fieldset key={index} className={fieldsetClass}>
+            <legend className="px-1 text-xs font-bold uppercase tracking-wider text-ink-muted">
+              Partner {index + 1}
+            </legend>
+            <div className="flex justify-end">
+              {items.length > 1 ? (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setItems((prev) =>
+                      prev.filter((_, itemIndex) => itemIndex !== index),
+                    )
+                  }
+                  className="text-xs font-bold text-coral-strong hover:underline"
+                >
+                  Remove
+                </button>
+              ) : null}
+            </div>
+            <label className="block">
+              <span className="mb-1 block text-xs font-bold uppercase tracking-wider text-ink-muted">
+                Name
+              </span>
+              <input
+                type="text"
+                value={item.name}
+                onChange={(event) => update(index, { name: event.target.value })}
+                className={inputClass}
+              />
+            </label>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPickerIndex(index)}
+                  className="rounded-xl border border-line bg-white px-3 py-2 text-sm font-semibold text-ink hover:border-brand transition-colors"
+                >
+                  Choose partner logo
+                </button>
+                <span className="text-xs font-bold text-ink-muted">
+                  {item.logo
+                    ? "Logo selected"
+                    : "No logo (the partner name is shown)"}
+                </span>
+              </div>
+              <label className="mt-2 block">
+                <span className="mb-1 block text-xs font-bold uppercase tracking-wider text-ink-muted">
+                  Alt text
+                </span>
+                <input
+                  type="text"
+                  value={item.altText}
+                  onChange={(event) =>
+                    update(index, { altText: event.target.value })
+                  }
+                  className={inputClass}
+                />
+              </label>
+            </div>
+          </fieldset>
+        ))}
+        <button
+          type="button"
+          onClick={() => setItems((prev) => [...prev, emptyPartner()])}
+          className={addItemButtonClass()}
+        >
+          Add partner
+        </button>
       </div>
+
+      {pickerIndex !== null ? (
+        <MediaPicker
+          open
+          onClose={() => setPickerIndex(null)}
+          onSelect={(asset) => {
+            if (!asset.publicUrl) return;
+            const current = items[pickerIndex];
+            update(pickerIndex, {
+              logo: asset.id,
+              altText: current?.altText || asset.altText || "",
+            });
+            setPickerIndex(null);
+          }}
+        />
+      ) : null}
     </div>
   );
 }
@@ -1004,20 +1403,48 @@ function NewsletterFields({ config }: FieldProps) {
   );
 }
 
-function ContactFields({ config }: FieldProps) {
+function ContactFields({ config, openProviderPicker }: FieldProps) {
+  const providers = config?.provider ?? [];
+  const providerNames = typeof providers === "string" ? [providers] : providers;
+
   return (
     <div className="space-y-4">
-      <div>
-        <label className="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1">
-          Eyebrow
-        </label>
-        <input
-          type="text"
-          name="eyebrow"
-          defaultValue={cfg("eyebrow", config)}
-          className="rounded-xl border border-line bg-white px-3 py-2 text-sm text-ink w-full"
-        />
-      </div>
+      {/* Provider selection */}
+      {providers.length > 0 ? (
+        <div className="mb-4">
+          <label className="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1">
+            Email provider
+          </label>
+          <div className="flex flex-wrap gap-2">
+            {providerNames.map((provider, index) => (
+              <span
+                key={index}
+                className="rounded-xl border border-line bg-white px-3 py-2 text-sm font-semibold text-ink"
+              >
+                {provider}
+              </span>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div className="mb-4">
+          <label className="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1">
+            Email provider
+          </label>
+          <select
+            name="provider"
+            className="rounded-xl border border-line bg-white px-3 py-2 text-sm text-ink w-full"
+            onChange={(e) => openProviderPicker?.(e.target.value)}
+          >
+            <option value="">Select a provider</option>
+            <option value="smtp">SMTP Server</option>
+            <option value="mailgun">Mailgun</option>
+            <option value="sendgrid">SendGrid</option>
+            <option value="ses">AWS SES</option>
+          </select>
+        </div>
+      )}
+
       <div>
         <label className="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1">
           Heading
@@ -1195,7 +1622,7 @@ function BlocksFields({ config }: FieldProps) {
         </label>
         <textarea
           name="body"
-          defaultValue={cfgJson("body", config)}
+          defaultValue={cfgJson("blocks", config)}
           rows={6}
           className="rounded-xl border border-line bg-white px-3 py-2 text-sm text-ink w-full font-mono"
         />
