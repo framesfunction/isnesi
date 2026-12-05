@@ -169,7 +169,17 @@ function asNavLinks(value: unknown, fallback: NavLink[] = []): NavLink[] {
     }))
     // A link with no real destination is worse than no link at all.
     .filter((item) => item.href.length > 0);
-  return links.length > 0 ? links : fallback;
+
+  // Several legacy anchors ("Stories" and "News") canonicalise to the same
+  // route. Rendering both would duplicate React keys and show the same
+  // destination twice, so keep the first label per href.
+  const seen = new Set<string>();
+  const unique = links.filter((item) => {
+    if (seen.has(item.href)) return false;
+    seen.add(item.href);
+    return true;
+  });
+  return unique.length > 0 ? unique : fallback;
 }
 
 function asSocialLinks(value: unknown, fallback: SocialLink[] = []): SocialLink[] {

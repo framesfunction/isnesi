@@ -51,19 +51,32 @@ function buildCsp(nonce: string, supabaseUrl: string | null): string {
   const scriptEval =
     process.env.NODE_ENV === "production" ? "" : " 'unsafe-eval'";
   const connectSrc = ["'self'"];
+  const mediaSrc = ["'self'", "blob:"];
+  let storageOrigin: string | null = null;
   if (supabaseUrl) {
     try {
       const parsed = new URL(supabaseUrl);
-      connectSrc.push(`${parsed.protocol}//${parsed.hostname}`);
+      storageOrigin = `${parsed.protocol}//${parsed.hostname}`;
+      connectSrc.push(storageOrigin);
+      // Supabase Realtime uses a WebSocket on the same host.
+      connectSrc.push(`wss://${parsed.hostname}`);
+      mediaSrc.push(storageOrigin);
     } catch {
       // Ignore malformed URLs; fall back to self-only connect.
     }
   }
+  const imageSrc = ["'self'", "data:", "blob:"];
+  if (storageOrigin) imageSrc.push(storageOrigin);
   return [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}'${scriptEval}`,
     `style-src 'self' 'nonce-${nonce}'`,
-    "img-src 'self' data: blob:",
+    // React sets element style attributes (crops, bar widths, decorative
+    // offsets). A nonce cannot cover attributes, so allow only attributes while
+    // keeping <style> elements nonce-protected.
+    "style-src-attr 'unsafe-inline'",
+    `img-src ${imageSrc.join(" ")}`,
+    `media-src ${mediaSrc.join(" ")}`,
     "font-src 'self'",
     "object-src 'none'",
     `connect-src ${connectSrc.join(" ")}`,
@@ -80,9 +93,14 @@ export async function proxy(request: NextRequest) {
   const nonce = makeNonce();
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-csp-nonce", nonce);
+  // Next.js extracts the nonce from the *request* CSP header and applies it to
+  // its own inline bootstrap/flight scripts. Without this the static HTML
+  // ships un-nonced inline scripts that the response CSP then blocks.
+  requestHeaders.set("x-nonce", nonce);
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? null;
   const csp = buildCsp(nonce, supabaseUrl);
+  requestHeaders.set("Content-Security-Policy", csp);
 
   if (isAdminPath(pathname) && !user) {
     const loginUrl = request.nextUrl.clone();

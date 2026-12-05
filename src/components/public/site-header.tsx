@@ -53,13 +53,13 @@ export function SiteHeader({ settings }: SiteHeaderProps = {}) {
         <BrandMark variant="header" />
 
         <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
-          {nav.map((item) => {
+          {nav.map((item, index) => {
             const active =
               item.href.startsWith("/") &&
               (pathname === item.href || pathname.startsWith(`${item.href}/`));
             return (
               <Link
-                key={item.href}
+                key={`${item.href}-${index}`}
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={[
@@ -98,9 +98,9 @@ export function SiteHeader({ settings }: SiteHeaderProps = {}) {
       {open ? (
         <div id="mobile-navigation" className="border-t-2 border-line bg-cream px-5 pb-6 pt-3 lg:hidden">
           <nav aria-label="Mobile" className="grid gap-1">
-            {nav.map((item) => (
+            {nav.map((item, index) => (
               <Link
-                key={item.href}
+                key={`${item.href}-${index}`}
                 href={item.href}
                 onClick={closeMenu}
                 aria-current={

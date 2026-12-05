@@ -178,6 +178,28 @@ export async function updatePageAction(_state: unknown, formData: FormData): Pro
 
 /* -------------------------------- Sections --------------------------------- */
 
+/**
+ * Keys that describe the section record itself rather than its renderable
+ * content. They live in dedicated columns, so keeping them inside `config`
+ * would duplicate state (and let a stale copy drift from the row).
+ */
+const SECTION_STRUCTURAL_KEYS = new Set([
+  "kind",
+  "pageId",
+  "sectionId",
+  "sectionKey",
+  "sortOrder",
+  "isEnabled",
+]);
+
+function sectionConfig(input: Record<string, unknown>): NonNullable<Json> {
+  const config: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(input)) {
+    if (!SECTION_STRUCTURAL_KEYS.has(key)) config[key] = value;
+  }
+  return config as NonNullable<Json>;
+}
+
 export async function saveSectionAction(_state: unknown, formData: FormData): Promise<ActionResult> {
   const user = await assertPermission("pages.manage");
   if (!user) return actionForbidden();
@@ -250,8 +272,8 @@ export async function saveSectionAction(_state: unknown, formData: FormData): Pr
       ? { heading: input.heading ?? null, text: input.text ?? null }
       : input.kind === "blocks"
         ? { blocks: input.body }
-        : // Structured section kinds store their typed fields as `config`.
-          (input as unknown as NonNullable<Json>);
+        : // Structured section kinds store only their typed content fields.
+          sectionConfig(input as unknown as Record<string, unknown>);
 
   const values = {
     page_id: input.pageId,

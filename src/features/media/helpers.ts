@@ -68,20 +68,15 @@ export function buildObjectPath(fileName: string, mimeType: string, uniqueId: st
   return `media/${stem}-${uniqueId}.${ext}`;
 }
 
-/** Public CDN-style URL for an object in a public bucket. */
+/**
+ * Public CDN-style URL for an object in a public bucket.
+ *
+ * Every uploaded asset is served from Supabase Storage so the bytes rendered on
+ * the public site are exactly the ones an editor uploaded. (Earlier builds
+ * mapped the seed object paths to local `/seed-media` copies; that made a
+ * published asset silently render a different file.)
+ */
 export function publicObjectUrl(supabaseUrl: string, bucketId: string, objectPath: string): string {
-  const localSeedAssets: Record<string, string> = {
-    "uploads/2026/hero-classroom.jpg": "/seed-media/classroom.jpg",
-    "uploads/2026/teacher-workshop.jpg": "/seed-media/teacher-workshop.jpg",
-    "uploads/2026/assistive-device.jpg": "/seed-media/assistive-learning.jpg",
-    "uploads/2026/pending-asset.jpg": "/seed-media/community-learning.jpg",
-    "uploads/2026/expired-asset.jpg": "/seed-media/community-learning.jpg",
-    "uploads/2026/partner-logo-unicef.png": "/icons/favicon-48.png",
-  };
-  if (bucketId === MEDIA_PUBLIC_BUCKET && localSeedAssets[objectPath]) {
-    return localSeedAssets[objectPath];
-  }
-
   const base = supabaseUrl.replace(/\/+$/, "");
   const path = objectPath
     .split("/")

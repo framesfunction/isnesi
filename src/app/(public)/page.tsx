@@ -34,6 +34,21 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
+const MEDIA_ID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function isMediaId(value: unknown): value is string {
+  return typeof value === "string" && MEDIA_ID_PATTERN.test(value);
+}
+
+/** A legacy config may already store a renderable URL/path instead of an id. */
+function isRenderableSrc(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    (value.startsWith("/") || /^https?:\/\//i.test(value))
+  );
+}
+
 /** Collect every media id referenced by homepage section configs. */
 function collectMediaIds(sections: HomeSection[]): string[] {
   const ids = new Set<string>();
@@ -45,7 +60,8 @@ function collectMediaIds(sections: HomeSection[]): string[] {
     if (value && typeof value === "object") {
       const obj = value as Record<string, unknown>;
       for (const [key, val] of Object.entries(obj)) {
-        if ((key === "mediaId" || key === "logo" || key === "image") && typeof val === "string") {
+        if (key === "mediaUrl" || key === "logoUrl") continue;
+        if ((key === "mediaId" || key === "logo" || key === "image") && isMediaId(val)) {
           ids.add(val);
         } else {
           walk(val);
@@ -57,21 +73,57 @@ function collectMediaIds(sections: HomeSection[]): string[] {
   return Array.from(ids);
 }
 
+type MediaUrlMap = Record<string, { url?: string | null } | null | undefined>;
+
+/**
+ * Resolve media ids to public URLs at every depth of a section config.
+ *
+ * Homepage configs reference media in three shapes:
+ *  - `mediaId` on hero/about sections -> `mediaUrl`
+ *  - `image` on each story item       -> `mediaUrl`
+ *  - `logo` on each partner item      -> `logoUrl`
+ * Walking recursively means a new nested media field only needs a matching key
+ * here, rather than a bespoke branch per section type.
+ */
+function enrichValue(value: unknown, urls: MediaUrlMap): unknown {
+  if (Array.isArray(value)) {
+    return value.map((item) => enrichValue(item, urls));
+  }
+  if (!value || typeof value !== "object") return value;
+
+  const source = value as Record<string, unknown>;
+  const result: Record<string, unknown> = { ...source };
+
+  if (isMediaId(source.mediaId)) {
+    result.mediaUrl = urls[source.mediaId]?.url ?? null;
+  }
+  if (isMediaId(source.image)) {
+    result.mediaUrl = urls[source.image]?.url ?? null;
+  } else if (isRenderableSrc(source.image)) {
+    result.mediaUrl = source.image;
+  }
+  if (isMediaId(source.logo)) {
+    result.logoUrl = urls[source.logo]?.url ?? null;
+  } else if (isRenderableSrc(source.logo)) {
+    result.logoUrl = source.logo;
+  }
+
+  for (const [key, child] of Object.entries(source)) {
+    if (key === "mediaUrl" || key === "logoUrl") continue;
+    result[key] = enrichValue(child, urls);
+  }
+  return result;
+}
+
 /** Resolve media ids to public URLs and inject them into section configs. */
 async function enrichSections(sections: HomeSection[]): Promise<HomeSection[]> {
   const ids = collectMediaIds(sections);
   const urls = ids.length === 0 ? {} : await getMediaPublicUrls(ids);
 
-  return sections.map((section) => {
-    const config = { ...(section.config as Record<string, unknown>) };
-    for (const key of ["mediaId", "logo", "image"]) {
-      const id = config[key];
-      if (typeof id === "string") {
-        config.mediaUrl = (urls[id] as { url?: string | null } | undefined)?.url ?? null;
-      }
-    }
-    return { ...section, config };
-  });
+  return sections.map((section) => ({
+    ...section,
+    config: enrichValue(section.config, urls) as Record<string, unknown>,
+  }));
 }
 
 export default async function HomePage() {
