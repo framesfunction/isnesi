@@ -4,7 +4,9 @@ import type { Metadata } from "next";
 
 import { CtaBand } from "@/components/public/cta-band";
 import { PageHero, Section } from "@/components/public/page-hero";
+import { PageSections } from "@/components/public/page-sections";
 import { DonationForm } from "@/components/public/donation-form";
+import { getPublicPage, publicPageTitle } from "@/features/pages/queries";
 import { getPublicSiteSettings } from "@/features/settings/queries";
 import { formatCurrency } from "@/lib/format";
 import { siteConfig } from "@/lib/site";
@@ -12,11 +14,19 @@ import { isOnlineGivingEnabled } from "@/lib/env";
 
 export const revalidate = 300;
 
-export const metadata: Metadata = {
-  title: "Donate",
-  description:
-    "Support ISNESI's inclusive education and community programmes. Make a donation online or contact us for other ways to give.",
-};
+const FALLBACK_TITLE = "Your gift keeps a child in the classroom";
+const FALLBACK_DESCRIPTION =
+  "Every contribution is recorded, receipted and used for the programmes you read about on this site.";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const page = await getPublicPage("donate");
+  return {
+    title: page?.seoTitle
+      ? { absolute: page.seoTitle }
+      : (publicPageTitle(page) ?? "Donate"),
+    description: page?.seoDescription ?? page?.excerpt ?? FALLBACK_DESCRIPTION,
+  };
+}
 
 const uses = [
   { icon: BookOpen, label: "Teaching and learning materials" },
@@ -25,7 +35,10 @@ const uses = [
 ];
 
 export default async function DonatePage() {
-  const { donation } = await getPublicSiteSettings();
+  const [{ donation }, cmsPage] = await Promise.all([
+    getPublicSiteSettings(),
+    getPublicPage("donate"),
+  ]);
   const currency = donation.currency;
   const currencies = donation.currencies.includes(currency)
     ? donation.currencies
@@ -34,14 +47,21 @@ export default async function DonatePage() {
   // Fail closed: the form is only rendered when an operator has explicitly
   // opened online giving after the end-to-end payment flow was verified.
   const onlineGivingOpen = isOnlineGivingEnabled();
+  const sections = cmsPage?.sections ?? [];
 
   return (
     <>
       <PageHero
         eyebrow="Give"
-        title="Your gift keeps a child in the classroom"
-        description="Every contribution is recorded, receipted and used for the programmes you read about on this site."
+        title={publicPageTitle(cmsPage) ?? FALLBACK_TITLE}
+        description={cmsPage?.excerpt ?? FALLBACK_DESCRIPTION}
       />
+
+      {sections.length > 0 ? (
+        <Section>
+          <PageSections sections={sections} />
+        </Section>
+      ) : null}
 
       <Section>
         <div className="grid gap-8 lg:grid-cols-[1.05fr_0.95fr]">

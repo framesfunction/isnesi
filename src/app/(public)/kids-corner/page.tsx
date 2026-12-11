@@ -10,25 +10,39 @@ import {
   KidsSafetyBand,
 } from "@/components/public/kids-content";
 import { PageHero, Section } from "@/components/public/page-hero";
+import { PageSections } from "@/components/public/page-sections";
+import { getPublicPage, publicPageTitle } from "@/features/pages/queries";
 import { listKidsResources } from "@/features/kids/queries";
 
 export const revalidate = 300;
 
-export const metadata: Metadata = {
-  title: "Kids' Corner",
-  description:
-    "Age-appropriate stories, activities and learning resources for children, reviewed for child safety before publication.",
-};
+const FALLBACK_TITLE = "Learn, play and explore";
+const FALLBACK_DESCRIPTION =
+  "Age-appropriate stories, activities and games — every one of them passed a child-safety review before it was published.";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const page = await getPublicPage("kids-corner");
+  return {
+    title: page?.seoTitle
+      ? { absolute: page.seoTitle }
+      : (publicPageTitle(page) ?? "Kids' Corner"),
+    description: page?.seoDescription ?? page?.excerpt ?? FALLBACK_DESCRIPTION,
+  };
+}
 
 export default async function KidsCornerPage() {
-  const resources = await listKidsResources();
+  const [resources, cmsPage] = await Promise.all([
+    listKidsResources(),
+    getPublicPage("kids-corner"),
+  ]);
+  const sections = cmsPage?.sections ?? [];
 
   return (
     <>
       <PageHero
         eyebrow="Kids' Corner"
-        title="Learn, play and explore"
-        description="Age-appropriate stories, activities and games — every one of them passed a child-safety review before it was published."
+        title={publicPageTitle(cmsPage) ?? FALLBACK_TITLE}
+        description={cmsPage?.excerpt ?? FALLBACK_DESCRIPTION}
       >
         <a
           href="#library"
@@ -44,6 +58,12 @@ export default async function KidsCornerPage() {
           Grown-ups, see how we work
         </Link>
       </PageHero>
+
+      {sections.length > 0 ? (
+        <Section>
+          <PageSections sections={sections} />
+        </Section>
+      ) : null}
 
       <KidsSafetyBand />
 

@@ -15,7 +15,10 @@
  *    assets and an offline fallback page.
  */
 
-const VERSION = "isnesi-v1";
+// Bump this whenever the shell/markup changes meaningfully. Activation deletes
+// every cache that does not carry the new version, which is how installed PWA
+// clients drop stale pages and chunks after a deploy.
+const VERSION = "isnesi-v2";
 const STATIC_CACHE = `${VERSION}-static`;
 const PAGE_CACHE = `${VERSION}-pages`;
 

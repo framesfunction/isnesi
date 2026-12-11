@@ -6,26 +6,46 @@ import Link from "next/link";
 
 import { EmptyNote } from "@/components/public/empty-note";
 import { PageHero, Section } from "@/components/public/page-hero";
+import { PageSections } from "@/components/public/page-sections";
+import { getPublicPage, publicPageTitle } from "@/features/pages/queries";
 import { listProgrammes } from "@/features/programmes/queries";
 
 export const revalidate = 300;
 
-export const metadata: Metadata = {
-  title: "Programmes",
-  description:
-    "ISNESI programme areas: inclusive education, special needs support, social innovation, capacity building, advocacy and partnerships.",
-};
+const FALLBACK_TITLE = "Programmes that make participation possible";
+const FALLBACK_DESCRIPTION =
+  "Explore the programme areas ISNESI delivers, each designed around inclusion, participation and community-led support.";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const page = await getPublicPage("programmes");
+  return {
+    title: page?.seoTitle
+      ? { absolute: page.seoTitle }
+      : (publicPageTitle(page) ?? "Programmes"),
+    description: page?.seoDescription ?? page?.excerpt ?? FALLBACK_DESCRIPTION,
+  };
+}
 
 export default async function ProgrammesPage() {
-  const programmes = await listProgrammes();
+  const [programmes, cmsPage] = await Promise.all([
+    listProgrammes(),
+    getPublicPage("programmes"),
+  ]);
+  const sections = cmsPage?.sections ?? [];
 
   return (
     <>
       <PageHero
         eyebrow="Our work"
-        title="Programmes that make participation possible"
-        description="Explore the programme areas ISNESI delivers, each designed around inclusion, participation and community-led support."
+        title={publicPageTitle(cmsPage) ?? FALLBACK_TITLE}
+        description={cmsPage?.excerpt ?? FALLBACK_DESCRIPTION}
       />
+
+      {sections.length > 0 ? (
+        <Section>
+          <PageSections sections={sections} />
+        </Section>
+      ) : null}
 
       <Section>
         {programmes.length === 0 ? (

@@ -86,6 +86,18 @@ export async function getPublicPage(
   }
 }
 
+/**
+ * The translated display title, or `null` when the page has no translation yet.
+ *
+ * `getPublicPage` deliberately falls back to the raw slug so callers can still
+ * identify the row. Routes should treat that placeholder as "no CMS copy" and
+ * keep their designed heading rather than rendering a lowercase slug.
+ */
+export function publicPageTitle(page: PublicPageContent | null): string | null {
+  if (!page || page.title === page.slug) return null;
+  return page.title;
+}
+
 /** Slugs of published, navigation-visible pages, in display order. */
 export async function listPublishedPageLinks(): Promise<
   { slug: string; sortOrder: number }[]

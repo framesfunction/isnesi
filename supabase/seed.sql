@@ -107,7 +107,7 @@ select m.id,null,'Impact','/impact',6,true,false from public.navigation_menus m 
 on conflict do nothing;
 
 insert into public.navigation_items(menu_id,parent_id,label,href,sort_order,is_visible,open_new_tab)
-select m.id,null,'Kids Corner','/kids',7,true,false from public.navigation_menus m where m.key='main'
+select m.id,null,'Kids Corner','/kids-corner',7,true,false from public.navigation_menus m where m.key='main'
 on conflict do nothing;
 
 insert into public.navigation_items(menu_id,parent_id,label,href,sort_order,is_visible,open_new_tab)

@@ -3,12 +3,22 @@ import type { Metadata } from "next";
 
 import { EnquiryForm } from "@/components/public/enquiry-form";
 import { PageHero, Section } from "@/components/public/page-hero";
+import { PageSections } from "@/components/public/page-sections";
+import { getPublicPage, publicPageTitle } from "@/features/pages/queries";
 
-export const metadata: Metadata = {
-  title: "Contact",
-  description:
-    "Contact ISNESI about programmes, partnerships, media enquiries or general questions.",
-};
+const FALLBACK_TITLE = "Talk to the ISNESI team";
+const FALLBACK_DESCRIPTION =
+  "Questions about our work, a partnership idea, or a media request — send us a message.";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const page = await getPublicPage("contact");
+  return {
+    title: page?.seoTitle
+      ? { absolute: page.seoTitle }
+      : (publicPageTitle(page) ?? "Contact"),
+    description: page?.seoDescription ?? page?.excerpt ?? FALLBACK_DESCRIPTION,
+  };
+}
 
 const expectations = [
   {
@@ -28,14 +38,23 @@ const expectations = [
   },
 ];
 
-export default function ContactPage() {
+export default async function ContactPage() {
+  const cmsPage = await getPublicPage("contact");
+  const sections = cmsPage?.sections ?? [];
+
   return (
     <>
       <PageHero
         eyebrow="Contact"
-        title="Talk to the ISNESI team"
-        description="Questions about our work, a partnership idea, or a media request — send us a message."
+        title={publicPageTitle(cmsPage) ?? FALLBACK_TITLE}
+        description={cmsPage?.excerpt ?? FALLBACK_DESCRIPTION}
       />
+
+      {sections.length > 0 ? (
+        <Section>
+          <PageSections sections={sections} />
+        </Section>
+      ) : null}
 
       <Section>
         <div className="grid gap-8 lg:grid-cols-[1.05fr_0.95fr]">

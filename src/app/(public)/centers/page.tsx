@@ -5,15 +5,27 @@ import Link from "next/link";
 
 import { EmptyNote } from "@/components/public/empty-note";
 import { PageHero, Section } from "@/components/public/page-hero";
+import { PageSections } from "@/components/public/page-sections";
 import { listPublicCenters, type PublicCenter } from "@/features/centers/queries";
+import { getPublicPage, publicPageTitle } from "@/features/pages/queries";
 
 export const revalidate = 300;
 
-export const metadata: Metadata = {
-  title: "Centers",
-  description:
-    "Visit an ISNESI center near you. Addresses, phone numbers, opening hours and directions for each location.",
-};
+const FALLBACK_TITLE = "Our centers";
+const FALLBACK_DESCRIPTION =
+  "Find an ISNESI center near you. Opening hours, phone numbers and directions for each location.";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const page = await getPublicPage("centers");
+  // `getPublicPage` returns the raw slug when no translation exists yet. Treat
+  // that as "no CMS title" so the designed heading is used instead.
+  return {
+    title: page?.seoTitle
+      ? { absolute: page.seoTitle }
+      : (publicPageTitle(page) ?? "Centers"),
+    description: page?.seoDescription ?? page?.excerpt ?? FALLBACK_DESCRIPTION,
+  };
+}
 
 function CenterCard({ center }: { center: PublicCenter }) {
   return (
@@ -92,15 +104,25 @@ function CenterCard({ center }: { center: PublicCenter }) {
 }
 
 export default async function CentersPage() {
-  const centers = await listPublicCenters();
+  const [centers, cmsPage] = await Promise.all([
+    listPublicCenters(),
+    getPublicPage("centers"),
+  ]);
+  const sections = cmsPage?.sections ?? [];
 
   return (
     <>
       <PageHero
         eyebrow="Visit us"
-        title="Our centers"
-        description="Find an ISNESI center near you. Opening hours, phone numbers and directions for each location."
+        title={publicPageTitle(cmsPage) ?? FALLBACK_TITLE}
+        description={cmsPage?.excerpt ?? FALLBACK_DESCRIPTION}
       />
+
+      {sections.length > 0 ? (
+        <Section>
+          <PageSections sections={sections} />
+        </Section>
+      ) : null}
 
       <Section
         title={centers.length > 0 ? "Our centers" : "Centers"}

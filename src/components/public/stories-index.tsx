@@ -9,7 +9,7 @@ import { StoryCard } from "@/components/public/story-card";
 import { FeaturedStory, StoryFilters } from "@/components/public/stories-content";
 import { storyTypePlural } from "@/features/editorial/helpers";
 import { countPublishedStoriesByType, listPublishedStories } from "@/features/editorial/queries";
-import { getPublicPage } from "@/features/pages/queries";
+import { getPublicPage, publicPageTitle } from "@/features/pages/queries";
 import type { ContentType } from "@/types/database";
 
 /**
@@ -22,6 +22,10 @@ import type { ContentType } from "@/types/database";
  */
 
 const PAGE_SIZE = 12;
+
+const FALLBACK_TITLE = "Real change, told by the people behind it";
+const FALLBACK_DESCRIPTION =
+  "Every story and update is reviewed by an editor before publication. Stories involving children also require recorded safeguarding clearance.";
 
 /** Greater of one and the page number in a `?page=` value; garbage is page one. */
 export function parsePageParam(value: string | undefined): number {
@@ -70,6 +74,13 @@ export async function StoriesIndex({
   const hrefFor = (pageNumber: number) =>
     pageNumber > 1 ? `${baseHref}?page=${pageNumber}` : baseHref;
 
+  // The CMS page describes the unfiltered index. A type route keeps its own
+  // heading so `/stories/type/news` never claims to be the whole archive.
+  const heroTitle =
+    active === null ? (publicPageTitle(cmsPage) ?? FALLBACK_TITLE) : storyTypePlural(active);
+  const heroDescription =
+    active === null ? (cmsPage?.excerpt ?? FALLBACK_DESCRIPTION) : FALLBACK_DESCRIPTION;
+
   const rangeStart = perTypeTotal === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
   const rangeEnd = Math.min(page * PAGE_SIZE, perTypeTotal);
   const range = perTypeTotal > 0 ? `${rangeStart}–${rangeEnd}` : "0";
@@ -79,8 +90,8 @@ export async function StoriesIndex({
     <>
       <PageHero
         eyebrow="Stories & news"
-        title={active ? storyTypePlural(active) : "Real change, told by the people behind it"}
-        description="Every story and update is reviewed by an editor before publication. Stories involving children also require recorded safeguarding clearance."
+        title={heroTitle}
+        description={heroDescription}
       />
 
       {cmsPage && cmsPage.sections.length > 0 ? (

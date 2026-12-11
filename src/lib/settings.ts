@@ -11,8 +11,11 @@
  * content" — they are the last-resort renderable fallback.
  */
 
+import type { SupabaseClient } from "@supabase/supabase-js";
+
 import { headerNavigation } from "@/lib/site";
 import { createPublicClient } from "@/lib/supabase/public";
+import type { Database } from "@/types/database";
 
 export type SocialLink = { platform: string; url: string };
 export type NavLink = { label: string; href: string };
@@ -111,11 +114,20 @@ const LEGACY_ANCHOR_ROUTES: Record<string, string> = {
   "#centers": "/centers",
 };
 
+/**
+ * Routes that were renamed after links had already been saved in the CMS.
+ * Keep old links working instead of silently 404ing on the public site.
+ */
+const HREF_ALIASES: Record<string, string> = {
+  "/kids": "/kids-corner",
+};
+
 /** Resolve a CMS href to a real destination, or `""` when it is a placeholder. */
 function canonicalHref(value: string): string {
   const href = value.trim();
   if (href === "" || href === "#") return "";
-  return LEGACY_ANCHOR_ROUTES[href] ?? href;
+  const anchor = LEGACY_ANCHOR_ROUTES[href] ?? href;
+  return HREF_ALIASES[anchor] ?? anchor;
 }
 
 function asString(value: unknown, fallback: string): string {
@@ -159,27 +171,83 @@ function isRawFooterColumn(col: unknown): col is RawFooterColumn {
   );
 }
 
-function asNavLinks(value: unknown, fallback: NavLink[] = []): NavLink[] {
-  if (!Array.isArray(value)) return fallback;
-  const links = value
-    .filter(isRawNavLink)
-    .map((item) => ({
-      label: item.label,
-      href: typeof item.href === "string" ? canonicalHref(item.href) : "",
-    }))
-    // A link with no real destination is worse than no link at all.
-    .filter((item) => item.href.length > 0);
-
-  // Several legacy anchors ("Stories" and "News") canonicalise to the same
-  // route. Rendering both would duplicate React keys and show the same
-  // destination twice, so keep the first label per href.
+/**
+ * Drop links with no real destination and keep only the first link per href.
+ *
+ * Several legacy anchors ("Stories" and "News") canonicalise to the same
+ * route, and older seeds inserted duplicate menu rows. Rendering both would
+ * duplicate React keys and show the same destination twice.
+ */
+function dedupeNavLinks(links: NavLink[]): NavLink[] {
   const seen = new Set<string>();
-  const unique = links.filter((item) => {
-    if (seen.has(item.href)) return false;
+  return links.filter((item) => {
+    if (item.href.length === 0 || seen.has(item.href)) return false;
     seen.add(item.href);
     return true;
   });
-  return unique.length > 0 ? unique : fallback;
+}
+
+function asNavLinks(value: unknown, fallback: NavLink[] = []): NavLink[] {
+  if (!Array.isArray(value)) return fallback;
+  const links = dedupeNavLinks(
+    value
+      .filter(isRawNavLink)
+      .map((item) => ({
+        label: item.label,
+        href: typeof item.href === "string" ? canonicalHref(item.href) : "",
+      })),
+  );
+  return links.length > 0 ? links : fallback;
+}
+
+/**
+ * Read the CMS-managed `main` navigation menu.
+ *
+ * Only visible top-level items are returned: the public header renders a
+ * single row of links and has no dropdown affordance. Nested items stay in the
+ * database for the admin module and future menus, but are not published here.
+ *
+ * Returns `null` when the menu does not exist or cannot be read so the caller
+ * can fall back to `site_settings.nav` and finally the built-in defaults.
+ */
+async function loadMainMenu(
+  supabase: SupabaseClient<Database>,
+): Promise<NavLink[] | null> {
+  const { data: menu, error: menuError } = await supabase
+    .from("navigation_menus")
+    .select("id")
+    .eq("key", "main")
+    .maybeSingle();
+
+  if (menuError) {
+    console.warn("[isnesi] unable to load navigation menu", {
+      code: menuError.code,
+    });
+    return null;
+  }
+  if (!menu) return null;
+
+  const { data: items, error } = await supabase
+    .from("navigation_items")
+    .select("label, href")
+    .eq("menu_id", menu.id)
+    .eq("is_visible", true)
+    .is("parent_id", null)
+    .order("sort_order", { ascending: true });
+
+  if (error) {
+    console.warn("[isnesi] unable to load navigation items", { code: error.code });
+    return null;
+  }
+
+  const links = dedupeNavLinks(
+    (items ?? []).map((item) => ({
+      label: item.label,
+      href: canonicalHref(item.href),
+    })),
+  );
+
+  return links.length > 0 ? links : null;
 }
 
 function asSocialLinks(value: unknown, fallback: SocialLink[] = []): SocialLink[] {
@@ -213,10 +281,10 @@ function asFooterColumns(value: unknown): SiteSettings["footerColumns"] {
 export async function getSiteSettings(): Promise<SiteSettings> {
   const supabase = createPublicClient();
 
-  const { data: rows, error } = await supabase
-    .from("site_settings")
-    .select("key, value")
-    .eq("is_public", true);
+  const [{ data: rows, error }, mainMenu] = await Promise.all([
+    supabase.from("site_settings").select("key, value").eq("is_public", true),
+    loadMainMenu(supabase),
+  ]);
 
   if (error || !rows) {
     console.warn("[isnesi] unable to load site settings", {
@@ -244,7 +312,9 @@ export async function getSiteSettings(): Promise<SiteSettings> {
     themeColor: asString(seo.themeColor, DEFAULTS.themeColor),
     siteName: asString(seo.siteName, DEFAULTS.siteName),
     tagline: asString(footer.tagline ?? footer.text, DEFAULTS.tagline),
-    nav: asNavLinks(nav, DEFAULTS.nav),
+    // The Navigation module owns the header. Fall back to the legacy
+    // `site_settings.nav` value, then the built-in default links.
+    nav: mainMenu ?? asNavLinks(nav, DEFAULTS.nav),
     footerText: asString(footer.text, DEFAULTS.footerText),
     footerColumns: asFooterColumns(footer.columns),
     footerSocial: asSocialLinks(footer.social),

@@ -18,6 +18,7 @@ export const STATIC_PUBLIC_PATHS: readonly string[] = [
   "/partners",
   "/contact",
   "/donate",
+  "/centers",
   "/kids-corner",
   "/no-access",
   "/login",
