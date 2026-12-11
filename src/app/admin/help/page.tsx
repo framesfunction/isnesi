@@ -472,7 +472,7 @@ export default async function AdminHelpPage() {
           </CardHeader>
           <CardContent className="space-y-4 text-sm text-ink-muted">
             <HelpCallout title="The homepage is made of sections">
-              Go to <Link href="/admin/homepage" className="font-bold text-brand hover:underline">/admin/homepage</Link> to see all sections that appear on your website's homepage. Each section can be edited, reordered, or toggled on/off.
+              Go to <Link href="/admin/homepage" className="font-bold text-brand hover:underline">/admin/homepage</Link> to see all sections that appear on your website&apos;s homepage. Each section can be edited, reordered, or toggled on/off.
             </HelpCallout>
             <div>
               <p className="font-bold text-ink">To edit a section</p>

@@ -1058,10 +1058,7 @@ function GetInFields({ config }: FieldProps) {
   );
 }
 
-function DonateFields({ config, openProviderPicker }: FieldProps) {
-  const providers = config?.provider ?? [];
-  const providerNames = typeof providers === "string" ? [providers] : providers;
-
+function DonateFields({ config }: FieldProps) {
   return (
     <div className="space-y-4">
       <p className="rounded-xl bg-cream px-3 py-2 text-xs text-ink-muted">
@@ -1069,42 +1066,17 @@ function DonateFields({ config, openProviderPicker }: FieldProps) {
         method are chosen there, so they are not edited here.
       </p>
 
-      {/* Provider selection */}
-      {providers.length > 0 ? (
-        <div className="mb-4">
-          <label className="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1">
-            Online giving provider
-          </label>
-          <div className="flex flex-wrap gap-2">
-            {providerNames.map((provider, index) => (
-              <span
-                key={index}
-                className="rounded-xl border border-line bg-white px-3 py-2 text-sm font-semibold text-ink"
-              >
-                {provider}
-              </span>
-            ))}
-          </div>
-        </div>
-      ) : (
-        <div className="mb-4">
-          <label className="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1">
-            Online giving provider
-          </label>
-          <select
-            name="provider"
-            className="rounded-xl border border-line bg-white px-3 py-2 text-sm text-ink w-full"
-            onChange={(e) => openProviderPicker?.(e.target.value)}
-          >
-            <option value="">Select a provider</option>
-            <option value="stripe">Stripe</option>
-            <option value="mobile_money">Mobile Money (XAF/MTN/Mobile)</option>
-            <option value="bank_transfer">Bank Transfer</option>
-            <option value="cash">Cash Donations</option>
-          </select>
-        </div>
-      )}
-
+      <div>
+        <label className="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1">
+          Eyebrow
+        </label>
+        <input
+          type="text"
+          name="eyebrow"
+          defaultValue={cfg("eyebrow", config)}
+          className="rounded-xl border border-line bg-white px-3 py-2 text-sm text-ink w-full"
+        />
+      </div>
       <div>
         <label className="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1">
           Heading
@@ -1403,48 +1375,20 @@ function NewsletterFields({ config }: FieldProps) {
   );
 }
 
-function ContactFields({ config, openProviderPicker }: FieldProps) {
-  const providers = config?.provider ?? [];
-  const providerNames = typeof providers === "string" ? [providers] : providers;
-
+function ContactFields({ config }: FieldProps) {
   return (
     <div className="space-y-4">
-      {/* Provider selection */}
-      {providers.length > 0 ? (
-        <div className="mb-4">
-          <label className="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1">
-            Email provider
-          </label>
-          <div className="flex flex-wrap gap-2">
-            {providerNames.map((provider, index) => (
-              <span
-                key={index}
-                className="rounded-xl border border-line bg-white px-3 py-2 text-sm font-semibold text-ink"
-              >
-                {provider}
-              </span>
-            ))}
-          </div>
-        </div>
-      ) : (
-        <div className="mb-4">
-          <label className="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1">
-            Email provider
-          </label>
-          <select
-            name="provider"
-            className="rounded-xl border border-line bg-white px-3 py-2 text-sm text-ink w-full"
-            onChange={(e) => openProviderPicker?.(e.target.value)}
-          >
-            <option value="">Select a provider</option>
-            <option value="smtp">SMTP Server</option>
-            <option value="mailgun">Mailgun</option>
-            <option value="sendgrid">SendGrid</option>
-            <option value="ses">AWS SES</option>
-          </select>
-        </div>
-      )}
-
+      <div>
+        <label className="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1">
+          Eyebrow
+        </label>
+        <input
+          type="text"
+          name="eyebrow"
+          defaultValue={cfg("eyebrow", config)}
+          className="rounded-xl border border-line bg-white px-3 py-2 text-sm text-ink w-full"
+        />
+      </div>
       <div>
         <label className="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1">
           Heading

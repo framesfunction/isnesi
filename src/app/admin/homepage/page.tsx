@@ -3,10 +3,8 @@ import Link from "next/link";
 
 import { AdminPageHeader } from "@/components/admin/page-header";
 import { ActionButton } from "@/components/admin/action-button";
-import { StatusBadge } from "@/components/admin/status-badge";
 import { EmptyState } from "@/components/admin/empty-state";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireAdmin } from "@/lib/auth/guards";
 import { getAdminPage } from "@/features/pages/admin-queries";
 import {
@@ -193,9 +191,9 @@ function SectionRow({
       </div>
 
       {/* Show a quick preview of the section config */}
-      {section.config && typeof section.config === "object" && (
+      {section.config !== null && typeof section.config === "object" ? (
         <SectionConfigPreview config={section.config as Record<string, unknown>} />
-      )}
+      ) : null}
     </div>
   );
 }

@@ -10,7 +10,6 @@ type PublicMedia = {
   /** Focal point for responsive cropping: { x, y } in [0, 1]. */
   crop: { x: number; y: number } | null;
   altText: string | null;
-  title: string | null;
 };
 
 /**
@@ -31,12 +30,11 @@ export async function getMediaPublicUrl(
     height: number | null;
     crop: unknown;
     alt_text: string | null;
-    title: string | null;
   };
 
   const { data, error } = await supabase
     .from("media_assets")
-    .select("id, bucket_id, object_path, width, height, crop, alt_text, title")
+    .select("id, bucket_id, object_path, width, height, crop, alt_text")
     .eq("id", mediaId)
     .eq("bucket_id", MEDIA_PUBLIC_BUCKET)
     .maybeSingle();
@@ -61,7 +59,6 @@ export async function getMediaPublicUrl(
         ? { x: (row.crop as { x: number; y: number }).x, y: (row.crop as { x: number; y: number }).y }
         : null,
     altText: row.alt_text ?? null,
-    title: row.title ?? null,
   };
 }
 
@@ -87,12 +84,11 @@ export async function getMediaPublicUrls(
   height: number | null;
   crop: unknown;
   alt_text: string | null;
-  title: string | null;
 };
 
   const { data, error } = await supabase
     .from("media_assets")
-    .select("id, bucket_id, object_path, width, height, crop, alt_text, title")
+    .select("id, bucket_id, object_path, width, height, crop, alt_text")
     .in("id", mediaIds)
     .eq("bucket_id", MEDIA_PUBLIC_BUCKET);
 
@@ -116,7 +112,6 @@ export async function getMediaPublicUrls(
           ? { x: (row.crop as { x: number; y: number }).x, y: (row.crop as { x: number; y: number }).y }
           : null,
       altText: row.alt_text ?? null,
-      title: row.title ?? null,
     };
   }
   return urls;
